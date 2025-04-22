@@ -7,7 +7,7 @@
 #include <Arduino.h>
 #include "cli.hpp"
 
-#define VERSION_ID               "1.1.0"
+#define VERSION_ID               "1.0.0"
 
 #define X06_VALUE                 6
 #define BUILD_DATE                __DATE__
@@ -25,12 +25,12 @@
 
 #define OCP_PRSNTB1_N         4   // PB10
 #define P1_LINKA_N            5   // PB11 X07: BRD_ID0
-#define NIC_PWR_GOOD_JMP      6   // PA20 HACK: PWR_GOOD_LED pin to UART connector pin 2
+#define UART_TX               6   // PA20 
 #define SCAN_VER_0            7   // PA21
 
 #define OCP_SCAN_DATA_OUT     8   // PA08
 #define OCP_AUX_PWR_EN        9   // PA09
-#define OCP_HEARTBEAT_LED     10  // PA19 HACK: temporary LED between UART pins 1 & 3 (Issue #15)
+#define UART_RX              10  // PA19 HACK: temporary LED between UART pins 1 & 3 (Issue #15)
 
 #define MCU_SDA               11  // PA16
 #define MCU_SCL               12  // PA17
@@ -64,6 +64,8 @@
 
 #define TEMP_WARN             34  // PA00
 #define TEMP_CRIT             35  // PA01
+#define NIC_PWR_GOOD_OCP1     36  // PB00
+#define OCP_HEARTBEAT_LED     37  // PB31
 
 // ANSI terminal escape sequences
 #define CLR_SCREEN()                terminalOut((char *) "\x1b[2J")
@@ -77,7 +79,7 @@ typedef enum {
 } ACTIVE_STATE;
 
 // Pin Management structure
-typedef struct {
+typedef struct pin_mgmt {
   uint8_t           pinNo;
   uint8_t           pinFunc;
   ACTIVE_STATE      activeState;

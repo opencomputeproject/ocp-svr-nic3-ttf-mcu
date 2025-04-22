@@ -11,9 +11,9 @@
 extern uint8_t  boardIDReal;
 
 // Constant Data
-const char      cliPrompt[] = "ttf> ";
+const char      cliPrompt[] = "dsff> ";
 const int       promptLen = sizeof(cliPrompt);
-const char      hello[] = "OCP NIC 3.0 Thermal Test Fixture V";
+const char      hello[] = "OCP NIC 3.0 DSFF Thermal Test Fixture V";
 
 // CLI token stack and formatting buffer
 char            *tokens[MAX_TOKENS];

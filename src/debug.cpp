@@ -79,7 +79,7 @@ void debug_scan(void)
 
   terminalOut ((char *) "Scanning I2C bus...");
 
-  for (byte i = 8; i < 120; i++)
+  for (byte i = 8; i < 0x62; i++)
   {
     scanCount++;
     Wire.beginTransmission(i);
@@ -164,7 +164,7 @@ static void debug_help(void)
 }
 
 // --------------------------------------------
-// debug() - Main debug program
+// debug() - Main debug program for 'xdebug' command
 //
 // arg = number of arguments, if any, not
 // including the debug command itself; args

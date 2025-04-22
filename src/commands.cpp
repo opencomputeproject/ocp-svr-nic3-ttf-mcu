@@ -55,19 +55,19 @@ extern volatile uint32_t    scanShiftRegister_0;
   {            P3_LED_ACT_N, INPUT,     ACT_LO, "P3_LED_ACT_N"},
 
   {              BOARD_ID_0, INPUT_PULLDOWN, ACT_HI, "BOARD_ID_0"},
-  {              NCSI_RST_N, OUTPUT,    ACT_LO, "NCSI_RST_N"},
+  {              NCSI_RST_N, OUTPUT,         ACT_LO, "NCSI_RST_N"},
 
   {              BOARD_ID_1, INPUT_PULLDOWN, ACT_HI, "BOARD_ID_1"},
-  {       OCP_HEARTBEAT_LED, OUTPUT,    ACT_LO, "HEARTBEAT_LED"},     // HACK: temporary LED between UART pins 1 & 3
+  {       OCP_HEARTBEAT_LED, OUTPUT,         ACT_LO, "HEARTBEAT_LED"},     // HACK: temporary LED between UART pins 1 & 3
 
   {              BOARD_ID_2, INPUT_PULLDOWN, ACT_HI, "BOARD_ID_2"},
-  {        NIC_PWR_GOOD_JMP, INPUT,     ACT_HI, "NIC_PWR_GOOD"},      // HACK: PWR_GOOD_LED to UART connector pin 2
+  {       NIC_PWR_GOOD_OCP1, INPUT,          ACT_HI, "NIC_PWR_GOOD_OCP1"},
 
-  {           OCP_SCAN_LD_N, OUTPUT,    ACT_LO, "SCAN_LD_N"},
-  {        OCP_SCAN_DATA_IN, INPUT,     ACT_HI, "SCAN_DATA_IN"},      // "in" from NIC 3.0 card (baseboard perspective)
+  {           OCP_SCAN_LD_N, OUTPUT,         ACT_LO, "SCAN_LD_N"},
+  {        OCP_SCAN_DATA_IN, INPUT,          ACT_HI, "SCAN_DATA_IN"},      // "in" from NIC 3.0 card (baseboard perspective)
 
-  {            OCP_SCAN_CLK, OUTPUT,    ACT_LO, "SCAN_CLK"},
-  {       OCP_SCAN_DATA_OUT, OUTPUT,    ACT_HI, "SCAN_DATA_OUT"},     // "out" to NIC 3.0 card
+  {            OCP_SCAN_CLK, OUTPUT,         ACT_LO, "SCAN_CLK"},
+  {       OCP_SCAN_DATA_OUT, OUTPUT,         ACT_HI, "SCAN_DATA_OUT"},     // "out" to NIC 3.0 card
 };
 
 uint16_t      static_pin_count = sizeof(staticPins) / sizeof(pin_mgt_t);
@@ -680,7 +680,7 @@ int pwrCmd(int argCnt)
     bool            isPowered = false;
     uint8_t         mainPin = readPin(OCP_MAIN_PWR_EN);
     uint8_t         auxPin = readPin(OCP_AUX_PWR_EN);
-    uint8_t         pwrGoodPin = readPin(NIC_PWR_GOOD_JMP);
+    uint8_t         pwrGoodPin = readPin(NIC_PWR_GOOD_OCP1);
 
     if ( argCnt == 0 )
     {
@@ -733,7 +733,7 @@ int pwrCmd(int argCnt)
 
                 // NIC card takes a bit of time to power up
                 delay(50);
-                if ( readPin(NIC_PWR_GOOD_JMP) )
+                if ( readPin(NIC_PWR_GOOD_OCP1) )
                     terminalOut((char *) "Power up sequence complete");
                 else
                 {
@@ -796,7 +796,7 @@ int pwrCmd(int argCnt)
                 writePin(OCP_MAIN_PWR_EN, 0);
                 writePin(OCP_AUX_PWR_EN, 0);
                 delay(100);
-                if ( readPin(NIC_PWR_GOOD_JMP) == 0 )
+                if ( readPin(NIC_PWR_GOOD_OCP1) == 0 )
                     terminalOut((char *) "Power down sequence complete");
                 else
                     terminalOut((char *) "Power down failed; NIC_PWR_GOOD = 1");
