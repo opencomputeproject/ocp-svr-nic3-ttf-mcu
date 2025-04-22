@@ -9,15 +9,16 @@
 
 #define VERSION_ID               "1.0.0"
 
-#define X06_VALUE                 6
+#define X01_VALUE                 1
 #define BUILD_DATE                __DATE__
 #define BUILD_TIME                __TIME__
-#define MAX_LINE_SZ                 80
-#define OUTBFR_SIZE                 (MAX_LINE_SZ * 3)
+#define MAX_LINE_SZ               80
+#define OUTBFR_SIZE               (MAX_LINE_SZ * 3)
 
 // I/O Pins (using Arduino scheme, see variant.c the spacing between defines aligns with the
 // comments in that file for readability purposes. These are available to the CLI. In the
 // variants.c file others are defined for future use.
+// WARNING: Update static_pins[] also!
 #define OCP_SCAN_LD_N         0   // PA22
 #define OCP_MAIN_PWR_EN       1   // PA23
 #define OCP_SCAN_DATA_IN      2   // PA10

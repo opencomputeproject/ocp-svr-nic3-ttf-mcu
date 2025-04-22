@@ -51,7 +51,7 @@ void setup()
 
   // get board ID: X06 = 6 because all 3 ID pins should be low (0) + base value of 6 (X06)
   boardIDpins = (readPin(BOARD_ID_2) << 2) | (readPin(BOARD_ID_1) << 1) | readPin(BOARD_ID_0);
-  boardIDReal = X06_VALUE + boardIDpins;
+  boardIDReal = X01_VALUE + boardIDpins;
 
   // initialize timer used for scan chain clock
   timers_Init();
@@ -63,6 +63,11 @@ void setup()
 
   // start I2C interface
   Wire.begin();
+
+  // select bus 0 of PCA9564A for OCP1
+  Wire.beginTransmission(0x70);
+  Wire.write(0x01);              // Enable channel 0
+  Wire.endTransmission();
 
 } // setup()
 
@@ -84,6 +89,14 @@ void loop()
   static uint32_t time = millis();
   static bool     isFirstTime = true;
 
+    // blink heartbeat LED
+    if ( millis() - time >= SLOW_BLINK_DELAY )
+    {
+        time = millis();
+        LEDstate = LEDstate ? 0 : 1;
+        digitalWrite(OCP_HEARTBEAT_LED, LEDstate);
+    }
+
   if ( isFirstTime )
   {
     if ( SerialUSB )
@@ -99,16 +112,6 @@ void loop()
         delay(1000);
         return;
     }
-  }
-  else
-  {
-        // blink heartbeat LED
-        if ( millis() - time >= SLOW_BLINK_DELAY )
-        {
-            time = millis();
-            LEDstate = LEDstate ? 0 : 1;
-            digitalWrite(OCP_HEARTBEAT_LED, LEDstate);
-        }
   }
 
   // process incoming serial over USB characters

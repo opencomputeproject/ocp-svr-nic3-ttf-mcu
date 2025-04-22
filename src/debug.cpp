@@ -11,6 +11,7 @@ extern uint8_t          eepromAddresses[];
 extern EEPROM_data_t    EEPROMData;
 static char             outBfr[OUTBFR_SIZE];
 extern char             *tokens[];
+extern uint8_t          eepromAddrCount;
 
 // --------------------------------------------
 // dumpMem() - debug utility to dump memory
@@ -75,39 +76,39 @@ void debug_scan(void)
   byte        count = 0;
   int         scanCount = 0;
   uint32_t    startTime = millis();
-  const char        *s;
+  const char  *s = "unknown" ;
 
   terminalOut ((char *) "Scanning I2C bus...");
 
-  for (byte i = 8; i < 0x62; i++)
+  for (byte i = 8; i < 120; i++)
   {
     scanCount++;
     Wire.beginTransmission(i);
     if (Wire.endTransmission() == 0)
     {
-      if ( i == 0x40 )
-        s = "U2 INA219";
-      else if ( i == 0x41 )
-        s = "U3 INA219";
-      else
-      {
-        s = "Unknown device";
-        for ( int j = 0; j < 4; j++ )
-        {
+      // if ( i == 0x40 )
+      //   s = "U2 INA219";
+      // else if ( i == 0x41 )
+      //   s = "U3 INA219";
+      // else
+      // {
+      //   s = "Unknown device";
+      //   for ( int j = 0; j < eepromAddrCount; j++ )
+      //   {
+      //       if ( eepromAddresses[j] == i )
+      //       {
+      //           s = "FRU EEPROM";
+      //           break;
+      //       }
+      //   }
+      // }
 
-            if ( eepromAddresses[j] == i )
-            {
-                s = "FRU EEPROM";
-                break;
-            }
-        }
-      }
-
-      sprintf(outBfr, "Found device at address %d 0x%2X %s ", i, i, s);
+      sprintf(outBfr, "Found device at address %d (0x%2X) %s ", i, i, s);
       terminalOut(outBfr);
       count++;
-      delay(10);  
+ 
     } 
+    delay(10); 
   } 
 
   sprintf(outBfr, "Scan complete, %d addresses scanned in %lu ms", scanCount, millis() - startTime);
