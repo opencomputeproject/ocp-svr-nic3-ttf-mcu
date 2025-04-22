@@ -39,7 +39,7 @@ void setup()
   // NOTE: Output pins will be 0 initially
   // then updated on any writePin()
   configureIOPins();
-  digitalWrite(OCP_HEARTBEAT_LED, LOW);
+  writePin(OCP_HEARTBEAT_LED, 1);
   readAllPins();
 
   // disable main & aux power to NIC 3.0 card

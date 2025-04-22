@@ -4,15 +4,18 @@ Written by Richard Lewis (rick@fmspcb.com) for Fusion Manufacturing Services.
 Originated April 17, 2025 at [GitHub](https://github.com/bentprong/ocp_ttf_dsff)
 Initial Firmware Release: v1.0.0 
 
-## Release v1.0.9 (May 8, 2023)
+## Release v1.0.0 (TBD - fill me in)
 TBD
 
 ## Overview
-Please note that "TTF" in this repository and these notes refers to TTF DSFF. 
+Please note that "TTF" in this repository and these notes refers to TTF DSFF. This repository
+was cloned from the original TTF project due to the similaries.  Both boards are Thermal Test
+Fixtures so the nomenclature was retained.   Apologies for any confusion.
 
 These instructions have been tested on Windows and Mac.  If you are using a variant of Linux, the
 instructions for Mac should apply except possibly for the "screen" terminal emulator program.  At
-a minimum you need to select a Linux terminal emulation program and open the USB TTY with it.
+a minimum you need to select a Linux terminal emulation program and open the USB TTY with it 
+using the recommended 115200 baud rate and default options.
 
 The project is built using the PlatformIO extension for Visual Studio Code.  An ATMEL-ICE was
 used to debug the code on the board and can be used to program the binary using Microchip Studio.

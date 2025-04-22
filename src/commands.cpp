@@ -27,32 +27,32 @@ extern volatile uint32_t    scanShiftRegister_0;
 // 'pins' command. There is no other signficance to the order.  The first entry in a
 // pair is the left column while the second entry is the right column.
  const pin_mgt_t     staticPins[] = {
-  {               TEMP_WARN, INPUT,     ACT_HI, "TEMP_WARN"},
-  {         OCP_MAIN_PWR_EN, OUTPUT,    ACT_HI, "MAIN_EN"},
+  {               TEMP_WARN, INPUT,          ACT_HI, "TEMP_WARN"},
+  {         OCP_MAIN_PWR_EN, OUTPUT,         ACT_HI, "MAIN_EN"},
 
-  {               TEMP_CRIT, INPUT,     ACT_HI, "TEMP_CRIT"},
-  {          OCP_AUX_PWR_EN, OUTPUT,    ACT_HI, "AUX_EN"},
+  {               TEMP_CRIT, INPUT,          ACT_HI, "TEMP_CRIT"},
+  {          OCP_AUX_PWR_EN, OUTPUT,         ACT_HI, "AUX_EN"},
 
-  {              FAN_ON_AUX, INPUT,     ACT_HI, "FAN_ON_AUX"},
-  {              ATX_PWR_OK, INPUT,     ACT_LO, "ATX_PWR_OK"},
+  {              FAN_ON_AUX, INPUT,          ACT_HI, "FAN_ON_AUX"},
+  {              ATX_PWR_OK, INPUT,          ACT_LO, "ATX_PWR_OK"},
 
-  {           OCP_PRSNTB0_N, INPUT,     ACT_LO, "PRSNTB0_N"},
-  {              SCAN_VER_0, INPUT,     ACT_HI, "SCAN_VER_0"},
+  {           OCP_PRSNTB0_N, INPUT,          ACT_LO, "PRSNTB0_N"},
+  {              SCAN_VER_0, INPUT,          ACT_HI, "SCAN_VER_0"},
 
-  {           OCP_PRSNTB1_N, INPUT,     ACT_LO, "PRSNTB1_N"},
-  {              SCAN_VER_1, INPUT,     ACT_HI, "SCAN_VER_1"},
+  {           OCP_PRSNTB1_N, INPUT,          ACT_LO, "PRSNTB1_N"},
+  {              SCAN_VER_1, INPUT,          ACT_HI, "SCAN_VER_1"},
 
-  {           OCP_PRSNTB2_N, INPUT,     ACT_LO, "PRSNTB2_N"},
-  {              P1_LINKA_N, INPUT,     ACT_LO, "P1_LINKA_N"},
+  {           OCP_PRSNTB2_N, INPUT,          ACT_LO, "PRSNTB2_N"},
+  {              P1_LINKA_N, INPUT,          ACT_LO, "P1_LINKA_N"},
 
-  {           OCP_PRSNTB3_N, INPUT,     ACT_LO, "PRSNTB3_N"},
-  {            P1_LED_ACT_N, INPUT,     ACT_LO, "P1_LED_ACT_N"},
+  {           OCP_PRSNTB3_N, INPUT,          ACT_LO, "PRSNTB3_N"},
+  {            P1_LED_ACT_N, INPUT,          ACT_LO, "P1_LED_ACT_N"},
 
-  {              OCP_WAKE_N, INPUT,     ACT_LO, "WAKE_N"},
-  {            OCP_PWRBRK_N, INPUT,     ACT_LO, "PWRBRK_N"},
+  {              OCP_WAKE_N, INPUT,          ACT_LO, "WAKE_N"},
+  {            OCP_PWRBRK_N, INPUT,          ACT_LO, "PWRBRK_N"},
 
-  {              P3_LINKA_N, INPUT,     ACT_LO, "P3_LINKA_N"},
-  {            P3_LED_ACT_N, INPUT,     ACT_LO, "P3_LED_ACT_N"},
+  {              P3_LINKA_N, INPUT,          ACT_LO, "P3_LINKA_N"},
+  {            P3_LED_ACT_N, INPUT,          ACT_LO, "P3_LED_ACT_N"},
 
   {              BOARD_ID_0, INPUT_PULLDOWN, ACT_HI, "BOARD_ID_0"},
   {              NCSI_RST_N, OUTPUT,         ACT_LO, "NCSI_RST_N"},
