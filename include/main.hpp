@@ -15,58 +15,67 @@
 #define MAX_LINE_SZ               80
 #define OUTBFR_SIZE               (MAX_LINE_SZ * 3)
 
-// I/O Pins (using Arduino scheme, see variant.c the spacing between defines aligns with the
-// comments in that file for readability purposes. These are available to the CLI. In the
-// variants.c file others are defined for future use.
+// I/O Pins (using Arduino scheme, see variant.cpp the spacing between defines aligns with the
+// comments in that file for readability purposes. 
+
 // WARNING: Update static_pins[] also!
+
 #define OCP_SCAN_LD_N         0   // PA22
 #define OCP_MAIN_PWR_EN       1   // PA23
 #define OCP_SCAN_DATA_IN      2   // PA10
 #define OCP_SCAN_CLK          3   // PA11
 
 #define OCP_PRSNTB1_N         4   // PB10
-#define P1_LINKA_N            5   // PB11 X07: BRD_ID0
+#define SCAN_IN_OCP_2         5   // PB11
 #define UART_TX               6   // PA20 
-#define SCAN_VER_0            7   // PA21
+#define BRD_VER_0             7   // PA21
 
 #define OCP_SCAN_DATA_OUT     8   // PA08
 #define OCP_AUX_PWR_EN        9   // PA09
-#define UART_RX              10  // PA19 HACK: temporary LED between UART pins 1 & 3 (Issue #15)
+#define UART_RX              10   // PA19 
 
 #define MCU_SDA               11  // PA16
 #define MCU_SCL               12  // PA17
-#define P1_LED_ACT_N          13  // PB23
 
+#define MAIN_EN_OCP2          13  // PB23
 #define OCP_PWRBRK_N          14  // PB22
 
-#define BOARD_ID_0            15  // PA02   // TODO
-
+#define SCAN_OUT_OCP2         15  // PA02 
 #define OCP_PRSNTB3_N         16  // PB02
 #define FAN_ON_AUX            17  // PB08
-#define P3_LINKA_N            18  // PB09
+#define PRSNTB0_OCP2_N        18  // PB09
 
-#define BOARD_ID_1            19  // PA05   // TODO remove
-
-#define P3_LED_ACT_N          20  // PA06
+#define PRSNTB2_OCP2_N        19  // PA05 
+#define PRSNTB3_OCP2_N        20  // PA06
 #define ATX_PWR_OK            21  // PA07
+// pins 22 & 23 are USB
 
 #define OCP_PRSNTB0_N         24  // PA18
+#define PWRBRK_OCP2           25  // PA03
 
-#define BOARD_ID_2            25  // PA03   // TODO
-// 26 X07: PA12 is BRD_ID_1
-// 27 X07: PA13 is BRD_ID_2
-
+#define SCAN_CLK_OCP_2        26  // PA12
+#define SCAN_LD_OCP2_N        27  // PA13
 #define OCP_PRSNTB2_N         28  // PA14
-#define SCAN_VER_1            29  // PA15
+#define BRD_VER_1             29  // PA15
 
-#define NCSI_RST_N            31  // PA28 per 4/6/2020 schematic
-
+#define NCSI_RST_OCP2_N       30  // PA27
+#define NCSI_RST_N            31  // PA28
+#define PRSNTB1_OCP2          32  // PA04
 #define OCP_WAKE_N            33  // PB03
 
 #define TEMP_WARN             34  // PA00
 #define TEMP_CRIT             35  // PA01
 #define NIC_PWR_GOOD_OCP1     36  // PB00
 #define OCP_HEARTBEAT_LED     37  // PB31
+#define PERST0_N              38  // PB05
+
+#define NIC_PWR_GOOD_OCP2     39  // PB01
+#define PERST4_OCP2_N         40  // PB04
+#define AUX_EN_OCP2           41  // PB06
+
+#define SCAN_IN_OCP2          42  // PB12
+#define HOST1_CLK_SEL         43  // PB13
+#define HOST2_CLK_SEL         44  // PB14
 
 // ANSI terminal escape sequences
 #define CLR_SCREEN()                terminalOut((char *) "\x1b[2J")

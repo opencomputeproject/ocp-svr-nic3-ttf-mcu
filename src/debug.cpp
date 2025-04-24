@@ -78,9 +78,16 @@ void debug_scan(void)
   uint32_t    startTime = millis();
   const char  *s = "unknown" ;
 
+//  delay(1000);
+  //terminalOut ((char *) "Initializing PCA9546 for channel 0");
+  // Wire.beginTransmission(0x70);
+  // Wire.write(0x01);              // Enable channel 0
+  // Wire.endTransmission();
+  //terminalOut ((char *) "  Initialization complete");
+
   terminalOut ((char *) "Scanning I2C bus...");
 
-  for (byte i = 8; i < 120; i++)
+  for (byte i = 8; i < 128; i++)
   {
     scanCount++;
     Wire.beginTransmission(i);
@@ -124,6 +131,57 @@ void debug_scan(void)
     terminalOut((char *) "No I2c device found");
   }
 }
+
+#if 0 
+// Arduino sample code - save
+#include <Wire.h>
+
+#define PCA9546_ADDR  0x70  // adjust based on A0–A2 wiring
+
+void select_channel(uint8_t channel) {
+  Wire.beginTransmission(PCA9546_ADDR);
+  Wire.write(1 << channel);  // Channel 0 = 0x01, Channel 1 = 0x02, etc.
+  Wire.endTransmission();
+  delay(10);  // allow switch to settle
+}
+
+bool probe_device(uint8_t addr) {
+  Wire.beginTransmission(addr);
+  return (Wire.endTransmission() == 0);  // 0 means ACK
+}
+
+void scan_channel(uint8_t channel) {
+  Serial.print("Scanning PCA9546 channel ");
+  Serial.println(channel);
+  select_channel(channel);
+
+  for (uint8_t addr = 0x03; addr <= 0x77; addr++) {
+    if (probe_device(addr)) {
+      Serial.print("Found I2C device at 0x");
+      Serial.println(addr, HEX);
+    }
+  }
+}
+
+void setup() {
+  Wire.begin();
+  Serial.begin(115200);
+  delay(1000);
+
+  for (uint8_t ch = 0; ch < 4; ch++) {
+    scan_channel(ch);
+  }
+
+  // Optionally deselect all channels
+  Wire.beginTransmission(PCA9546_ADDR);
+  Wire.write(0x00);
+  Wire.endTransmission();
+}
+
+void loop() {
+  // Do nothing
+}
+#endif
 
 // --------------------------------------------
 // debug_reset() - force board reset

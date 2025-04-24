@@ -46,7 +46,7 @@ void timers_scanChainCapture(void)
 
 /**
   * @name   TC5_Handler
-  * @brief  TC ISR
+  * @brief  TC #5 ISR
   * @param  None
   * @retval None
   */

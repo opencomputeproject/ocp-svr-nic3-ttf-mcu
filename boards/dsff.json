@@ -1,0 +1,46 @@
+{
+  "build": {
+    "arduino": {
+        "ldscript": "flash_without_bootloader.ld"
+    },
+    "core": "arduino",
+    "cpu": "cortex-m0plus",
+    "extra_flags": "-D__SAMD21J18A__",
+    "f_cpu": "48000000L",
+    "hwids": [
+      [
+        "0x03EB",
+        "0x2111"
+      ]
+    ],
+    "mcu": "samd21j18a",
+    "usb_product": "Dell OCP TTF-DSFF",
+    "variant": "dsff"
+  },
+  "debug": {
+    "jlink_device": "ATSAMD21J18",
+    "onboard_tools": [
+      "cmsis-dap"
+    ],
+    "openocd_chipname": "at91samd21J18",
+    "openocd_target": "at91samdXX",
+    "svd_path": "ATSAMD21J18A.svd"
+  },
+  "frameworks": [
+    "arduino"
+  ],
+  "name": "dsff",
+  "upload": {
+    "maximum_ram_size": 32768,
+    "maximum_size": 262144,
+    "protocol": "cmsis-dap",
+    "protocols": [
+      "cmsis-dap",
+      "blackmagic",
+      "jlink",
+      "atmel-ice"
+    ]
+  },
+  "vendor": "Microchip",
+  "url": "www.microchip.com"
+}

@@ -50,8 +50,8 @@ void setup()
   writePin(NCSI_RST_N, 1);
 
   // get board ID: X06 = 6 because all 3 ID pins should be low (0) + base value of 6 (X06)
-  boardIDpins = (readPin(BOARD_ID_2) << 2) | (readPin(BOARD_ID_1) << 1) | readPin(BOARD_ID_0);
-  boardIDReal = X01_VALUE + boardIDpins;
+  boardIDpins = (readPin(BRD_VER_1) << 1) | readPin(BRD_VER_0);
+  boardIDReal = boardIDpins;
 
   // initialize timer used for scan chain clock
   timers_Init();
@@ -61,13 +61,23 @@ void setup()
   // NOTE: No wait here, loop() does that
   SerialUSB.begin(115200);
 
-  // start I2C interface
+  // start I2C interface at 100K
   Wire.begin();
+  Wire.setClock(100000);
+  delay(1000);
+
+#if 0
+
+    Wire.beginTransmission(0x70);
+    Wire.write(0);              // Deselect all channels
+    Wire.endTransmission();
+    delay(500);
 
   // select bus 0 of PCA9564A for OCP1
   Wire.beginTransmission(0x70);
   Wire.write(0x01);              // Enable channel 0
   Wire.endTransmission();
+#endif
 
 } // setup()
 

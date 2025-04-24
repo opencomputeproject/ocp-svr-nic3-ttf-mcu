@@ -37,30 +37,30 @@ extern volatile uint32_t    scanShiftRegister_0;
   {              ATX_PWR_OK, INPUT,          ACT_LO, "ATX_PWR_OK"},
 
   {           OCP_PRSNTB0_N, INPUT,          ACT_LO, "PRSNTB0_N"},
-  {              SCAN_VER_0, INPUT,          ACT_HI, "SCAN_VER_0"},
+  {               BRD_VER_0, INPUT,          ACT_HI, "BRD_VER_0"},
 
   {           OCP_PRSNTB1_N, INPUT,          ACT_LO, "PRSNTB1_N"},
-  {              SCAN_VER_1, INPUT,          ACT_HI, "SCAN_VER_1"},
+  {               BRD_VER_1, INPUT,          ACT_HI, "BRD_VER_1"},
 
   {           OCP_PRSNTB2_N, INPUT,          ACT_LO, "PRSNTB2_N"},
-  {              P1_LINKA_N, INPUT,          ACT_LO, "P1_LINKA_N"},
+  {            SCAN_IN_OCP2, INPUT,          ACT_LO, "SCAN_DATA_IN_OCP2"},
 
   {           OCP_PRSNTB3_N, INPUT,          ACT_LO, "PRSNTB3_N"},
-  {            P1_LED_ACT_N, INPUT,          ACT_LO, "P1_LED_ACT_N"},
+  {            MAIN_EN_OCP2, INPUT,          ACT_LO, "MAIN_EN_OCP2"},
 
   {              OCP_WAKE_N, INPUT,          ACT_LO, "WAKE_N"},
   {            OCP_PWRBRK_N, INPUT,          ACT_LO, "PWRBRK_N"},
 
-  {              P3_LINKA_N, INPUT,          ACT_LO, "P3_LINKA_N"},
-  {            P3_LED_ACT_N, INPUT,          ACT_LO, "P3_LED_ACT_N"},
+  {          PRSNTB0_OCP2_N, INPUT,          ACT_LO, "PRSNTB0_OCP2_N"},
+  {          PRSNTB3_OCP2_N, INPUT,          ACT_LO, "PRSNTB3_OCP2_N"},
 
-  {              BOARD_ID_0, INPUT_PULLDOWN, ACT_HI, "BOARD_ID_0"},
+  {               BRD_VER_0, INPUT_PULLDOWN, ACT_HI, "BRD_VER_0"},
   {              NCSI_RST_N, OUTPUT,         ACT_LO, "NCSI_RST_N"},
 
-  {              BOARD_ID_1, INPUT_PULLDOWN, ACT_HI, "BOARD_ID_1"},
-  {       OCP_HEARTBEAT_LED, OUTPUT,         ACT_LO, "HEARTBEAT_LED"},     // HACK: temporary LED between UART pins 1 & 3
+  {               BRD_VER_1, INPUT_PULLDOWN, ACT_HI, "BRD_VER_1"},
+  {       OCP_HEARTBEAT_LED, OUTPUT,         ACT_LO, "HEARTBEAT_LED"}, 
 
-  {              BOARD_ID_2, INPUT_PULLDOWN, ACT_HI, "BOARD_ID_2"},
+  {              NIC_PWR_GOOD_OCP2, INPUT_PULLDOWN, ACT_HI, "NIC_PWR_GOOD_OCP2"},
   {       NIC_PWR_GOOD_OCP1, INPUT,          ACT_HI, "NIC_PWR_GOOD_OCP1"},
 
   {           OCP_SCAN_LD_N, OUTPUT,         ACT_LO, "SCAN_LD_N"},
@@ -400,7 +400,7 @@ int statusCmd(int arg)
         displayLine(outBfr);
 
         CURSOR(3,57);
-        sprintf(outBfr, "P1_LINK_A_N      %u", readPin(P1_LINKA_N));
+        sprintf(outBfr, "P1_LINK_A_N      %u", readPin(SCAN_IN_OCP2));
         displayLine(outBfr);
 
         CURSOR(4,1);
@@ -425,7 +425,7 @@ int statusCmd(int arg)
         displayLine(outBfr);
 
         CURSOR(6,53);
-        sprintf(outBfr, "SCAN VERS [1:0]     %u%u", readPin(SCAN_VER_1), readPin(SCAN_VER_0));
+        sprintf(outBfr, "BRD VERS [1:0]     %u%u", readPin(BRD_VER_1), readPin(BRD_VER_0));
         displayLine(outBfr);
 
         CURSOR(7,1);
@@ -445,15 +445,15 @@ int statusCmd(int arg)
         displayLine(outBfr);
 
         CURSOR(9,1);
-        sprintf(outBfr, "P3_LED_ACT_N      %d", readPin(P3_LED_ACT_N));
+        sprintf(outBfr, "P3_LED_ACT_N      %d", readPin(PRSNTB3_OCP2_N));
         displayLine(outBfr);  
 
         CURSOR(9,58);
-        sprintf(outBfr, "P3_LINKA_N      %d", readPin(P3_LINKA_N));
+        sprintf(outBfr, "P3_LINKA_N      %d", readPin(PRSNTB0_OCP2_N));
         displayLine(outBfr);
 
         CURSOR(10,1);
-        sprintf(outBfr, "P1_LED_ACT_N      %d", readPin(P1_LED_ACT_N));
+        sprintf(outBfr, "P1_LED_ACT_N      %d", readPin(MAIN_EN_OCP2));
         displayLine(outBfr);
 
         CURSOR(10, 58);
