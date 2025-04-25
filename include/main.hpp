@@ -10,7 +10,7 @@
 // test versions 1.0.x
 // .0 = prior to 4/25 pm
 // .1 = 4/25 pm 
-#define VERSION_ID               "1.0.1"
+#define VERSION_ID               "1.0.2"
 
 #define X01_VALUE                 1
 #define BUILD_DATE                __DATE__
@@ -24,27 +24,27 @@
 // WARNING: Update static_pins[] also!
 
 #define OCP_SCAN_LD_N         0   // PA22
-#define OCP_MAIN_PWR_EN       1   // PA23
+#define MAIN_PWR_EN           1   // PA23
 #define OCP_SCAN_DATA_IN      2   // PA10
 #define OCP_SCAN_CLK          3   // PA11
 
-#define OCP_PRSNTB1_N         4   // PB10
+#define PRSNTB1_N             4   // PB10
 #define SCAN_IN_OCP_2         5   // PB11
 #define UART_TX               6   // PA20 
 #define BRD_VER_0             7   // PA21
 
 #define OCP_SCAN_DATA_OUT     8   // PA08
-#define OCP_AUX_PWR_EN        9   // PA09
+#define AUX_PWR_EN            9   // PA09
 #define UART_RX              10   // PA19 
 
 #define MCU_SDA               11  // PA16
 #define MCU_SCL               12  // PA17
 
 #define MAIN_EN_OCP2          13  // PB23
-#define OCP_PWRBRK_N          14  // PB22
+#define PWRBRK_N              14  // PB22
 
 #define SCAN_OUT_OCP2         15  // PA02 
-#define OCP_PRSNTB3_N         16  // PB02
+#define PRSNTB3_N             16  // PB02
 #define FAN_ON_AUX            17  // PB08
 #define PRSNTB0_OCP2_N        18  // PB09
 
@@ -53,23 +53,23 @@
 #define ATX_PWR_OK            21  // PA07
 // pins 22 & 23 are USB
 
-#define OCP_PRSNTB0_N         24  // PA18
+#define PRSNTB0_N             24  // PA18
 #define PWRBRK_OCP2           25  // PA03
 
 #define SCAN_CLK_OCP_2        26  // PA12
 #define SCAN_LD_OCP2_N        27  // PA13
-#define OCP_PRSNTB2_N         28  // PA14
+#define PRSNTB2_N             28  // PA14
 #define BRD_VER_1             29  // PA15
 
 #define NCSI_RST_OCP2_N       30  // PA27
 #define NCSI_RST_N            31  // PA28
-#define PRSNTB1_OCP2          32  // PA04
-#define OCP_WAKE_N            33  // PB03
+#define PRSNTB1_OCP2_N        32  // PA04
+#define WAKE_N                33  // PB03
 
 #define TEMP_WARN             34  // PA00
 #define TEMP_CRIT             35  // PA01
 #define NIC_PWR_GOOD_OCP1     36  // PB00
-#define OCP_HEARTBEAT_LED     37  // PB31
+#define HEARTBEAT_LED         37  // PB31
 #define PERST0_N              38  // PB05
 
 #define NIC_PWR_GOOD_OCP2     39  // PB01

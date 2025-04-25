@@ -26,48 +26,69 @@ extern volatile uint32_t    scanShiftRegister_0;
 // NOTE: The order of the entries in this table is the order they are displayed by the
 // 'pins' command. There is no other signficance to the order.  The first entry in a
 // pair is the left column while the second entry is the right column.
+//
+// NOTE: 'row' in comments below is relative to the start row of the displayed data
+// First entry is left column, second entry is right column.
+
  const pin_mgt_t     staticPins[] = {
+// row 1
   {               TEMP_WARN, INPUT,          ACT_HI, "TEMP_WARN"},
-  {         OCP_MAIN_PWR_EN, OUTPUT,         ACT_HI, "MAIN_EN"},
+  {         MAIN_PWR_EN, OUTPUT,         ACT_HI, "MAIN_EN"},
 
+// row 2
   {               TEMP_CRIT, INPUT,          ACT_HI, "TEMP_CRIT"},
-  {          OCP_AUX_PWR_EN, OUTPUT,         ACT_HI, "AUX_EN"},
+  {          AUX_PWR_EN, OUTPUT,         ACT_HI, "AUX_EN"},
 
+// row 3
   {              FAN_ON_AUX, INPUT,          ACT_HI, "FAN_ON_AUX"},
-  {              ATX_PWR_OK, INPUT,          ACT_LO, "ATX_PWR_OK"},
-
-  {           OCP_PRSNTB0_N, INPUT,          ACT_LO, "PRSNTB0_N"},
-  {               BRD_VER_0, INPUT,          ACT_HI, "BRD_VER_0"},
-
-  {           OCP_PRSNTB1_N, INPUT,          ACT_LO, "PRSNTB1_N"},
-  {               BRD_VER_1, INPUT,          ACT_HI, "BRD_VER_1"},
-
-  {           OCP_PRSNTB2_N, INPUT,          ACT_LO, "PRSNTB2_N"},
-  {            SCAN_IN_OCP2, INPUT,          ACT_LO, "SCAN_DATA_IN_OCP2"},
-
-  {           OCP_PRSNTB3_N, INPUT,          ACT_LO, "PRSNTB3_N"},
   {            MAIN_EN_OCP2, INPUT,          ACT_LO, "MAIN_EN_OCP2"},
 
-  {              OCP_WAKE_N, INPUT,          ACT_LO, "WAKE_N"},
-  {            OCP_PWRBRK_N, INPUT,          ACT_LO, "PWRBRK_N"},
+// row 4
+  {              ATX_PWR_OK, INPUT,          ACT_LO, "ATX_PWR_OK"},
+  {             AUX_EN_OCP2, OUTPUT,         ACT_HI, "AUX_EN_OCP2"},
 
-  {          PRSNTB0_OCP2_N, INPUT,          ACT_LO, "PRSNTB0_OCP2_N"},
-  {          PRSNTB3_OCP2_N, INPUT,          ACT_LO, "PRSNTB3_OCP2_N"},
+// row 5
+  {           PRSNTB0_N, INPUT,          ACT_LO, "PRSNTB0_N"},
+  {          PRSNTB0_OCP2_N, OUTPUT,         ACT_LO, "PRSNTB0_OCP2_N"},
 
+
+// row 6
+  {           PRSNTB1_N, INPUT,          ACT_LO, "PRSNTB1_N"},
+  {          PRSNTB1_OCP2_N, INPUT,          ACT_LO, "PRSNTB1_OCP2_N"},
+
+
+// row 7
+  {           PRSNTB2_N, INPUT,          ACT_LO, "PRSNTB2_N"},
+  {          PRSNTB2_OCP2_N, OUTPUT,         ACT_HI, "PRSNTB2_OCP2_N"},
+
+// row 8
+  {           PRSNTB3_N, INPUT,          ACT_LO, "PRSNTB3_N"},
+  {          PRSNTB3_OCP2_N, INPUT_PULLDOWN, ACT_HI, "PRSNTB3_OCP2_N"},
+
+// row 9
   {               BRD_VER_0, INPUT_PULLDOWN, ACT_HI, "BRD_VER_0"},
-  {              NCSI_RST_N, OUTPUT,         ACT_LO, "NCSI_RST_N"},
-
   {               BRD_VER_1, INPUT_PULLDOWN, ACT_HI, "BRD_VER_1"},
-  {       OCP_HEARTBEAT_LED, OUTPUT,         ACT_LO, "HEARTBEAT_LED"}, 
 
-  {              NIC_PWR_GOOD_OCP2, INPUT_PULLDOWN, ACT_HI, "NIC_PWR_GOOD_OCP2"},
+// row 10
+  {              WAKE_N, INPUT,          ACT_LO, "WAKE_N"},
+  {            PWRBRK_N, INPUT,          ACT_LO, "PWRBRK_N"},
+
+// row 11
+  {       HEARTBEAT_LED, OUTPUT,         ACT_LO, "HEARTBEAT_LED"}, 
+  {             PWRBRK_OCP2, OUTPUT,         ACT_LO, "PWRBRK_OCP2"},
+
+// row 12
+  {                PERST0_N, INPUT,          ACT_LO, "PERST0_N"},
+  {           PERST4_OCP2_N, INPUT,          ACT_LO, "PERST4_OCP2_N"},
+
+// row 13
+{              NCSI_RST_N, INPUT,          ACT_HI, "NCSI_RST_N"},
+{         NCSI_RST_OCP2_N, OUTPUT,         ACT_HI, "NCSI_RST_OCP2_N"},
+
+// row 14
   {       NIC_PWR_GOOD_OCP1, INPUT,          ACT_HI, "NIC_PWR_GOOD_OCP1"},
+  {       NIC_PWR_GOOD_OCP2, INPUT,          ACT_HI, "NIC_PWR_GOOD_OCP2"},
 
-  {           OCP_SCAN_LD_N, OUTPUT,         ACT_LO, "SCAN_LD_N"},
-  {        OCP_SCAN_DATA_IN, INPUT,          ACT_HI, "SCAN_DATA_IN"},      // "in" from NIC 3.0 card (baseboard perspective)
-
-  {            OCP_SCAN_CLK, OUTPUT,         ACT_LO, "SCAN_CLK"},
-  {       OCP_SCAN_DATA_OUT, OUTPUT,         ACT_HI, "SCAN_DATA_OUT"},     // "out" to NIC 3.0 card
 };
 
 uint16_t      static_pin_count = sizeof(staticPins) / sizeof(pin_mgt_t);
@@ -330,7 +351,7 @@ int pinCmd(int arg)
       }
     }
 
-    terminalOut((char *) "D/S = Direction/State; < input, > output");
+    terminalOut((char *) "\r\nD/S = Direction/State; < input, > output; _N = active low");
     return(0);
 }
 
@@ -392,8 +413,8 @@ int statusCmd(int arg)
         readAllPins();
 
         CLR_SCREEN();
-        CURSOR(1, 29);
-        displayLine((char *) "TTF Status Display");
+        CURSOR(1, 24);
+        displayLine((char *) "TTF DSFF Status Display");
 
         CURSOR(3,1);
         sprintf(outBfr, "TEMP WARN         %d", readPin(TEMP_WARN));
@@ -408,8 +429,8 @@ int statusCmd(int arg)
         displayLine(outBfr);
 
         CURSOR(4,56);
-        sprintf(outBfr, "PRSNTB [3:0]   %u%u%u%u %s", readPin(OCP_PRSNTB3_N), readPin(OCP_PRSNTB2_N), 
-                readPin(OCP_PRSNTB1_N), readPin(OCP_PRSNTB0_N), isCardPresent() ? "CARD" : "VOID");
+        sprintf(outBfr, "PRSNTB [3:0]   %u%u%u%u %s", readPin(PRSNTB3_N), readPin(PRSNTB2_N), 
+                readPin(PRSNTB1_N), readPin(PRSNTB0_N), isCardPresent() ? "CARD" : "VOID");
         displayLine(outBfr);
 
         CURSOR(5,1);
@@ -424,24 +445,24 @@ int statusCmd(int arg)
         sprintf(outBfr, "SCAN_LD_N         %d", readPin(OCP_SCAN_LD_N));
         displayLine(outBfr);
 
-        CURSOR(6,53);
+        CURSOR(6,54);
         sprintf(outBfr, "BRD VERS [1:0]     %u%u", readPin(BRD_VER_1), readPin(BRD_VER_0));
         displayLine(outBfr);
 
         CURSOR(7,1);
-        sprintf(outBfr, "AUX_EN            %d", readPin(OCP_AUX_PWR_EN));
+        sprintf(outBfr, "AUX_EN            %d", readPin(AUX_PWR_EN));
         displayLine(outBfr);      
 
         CURSOR(7,60);
-        sprintf(outBfr, "PWRBRK_N      %d", readPin(OCP_PWRBRK_N));
+        sprintf(outBfr, "PWRBRK_N      %d", readPin(PWRBRK_N));
         displayLine(outBfr);
 
         CURSOR(8,1);
-        sprintf(outBfr, "MAIN_EN           %d", readPin(OCP_MAIN_PWR_EN));
+        sprintf(outBfr, "MAIN_EN           %d", readPin(MAIN_PWR_EN));
         displayLine(outBfr);  
 
         CURSOR(8,62);
-        sprintf(outBfr, "WAKE_N      %d", readPin(OCP_WAKE_N));
+        sprintf(outBfr, "WAKE_N      %d", readPin(WAKE_N));
         displayLine(outBfr);
 
         CURSOR(9,1);
@@ -678,8 +699,8 @@ int pwrCmd(int argCnt)
 {
     int             rc = 0;
     bool            isPowered = false;
-    uint8_t         mainPin = readPin(OCP_MAIN_PWR_EN);
-    uint8_t         auxPin = readPin(OCP_AUX_PWR_EN);
+    uint8_t         mainPin = readPin(MAIN_PWR_EN);
+    uint8_t         auxPin = readPin(AUX_PWR_EN);
     uint8_t         pwrGoodPin = readPin(NIC_PWR_GOOD_OCP1);
 
     if ( argCnt == 0 )
@@ -727,9 +748,9 @@ int pwrCmd(int argCnt)
             {
                 sprintf(outBfr, "Starting NIC power up sequence, delay = %d msec", EEPROMData.pwr_seq_delay_msec);
                 SHOW();
-                writePin(OCP_MAIN_PWR_EN, 1);
+                writePin(MAIN_PWR_EN, 1);
                 delay(EEPROMData.pwr_seq_delay_msec);
-                writePin(OCP_AUX_PWR_EN, 1);
+                writePin(AUX_PWR_EN, 1);
 
                 // NIC card takes a bit of time to power up
                 delay(50);
@@ -761,7 +782,7 @@ int pwrCmd(int argCnt)
             }
             else
             {
-                writePin(OCP_MAIN_PWR_EN, 1);
+                writePin(MAIN_PWR_EN, 1);
                 terminalOut((char *) "Set MAIN_EN to 1");
                 return(0);
             }
@@ -775,7 +796,7 @@ int pwrCmd(int argCnt)
             }
             else
             {
-                writePin(OCP_AUX_PWR_EN, 1);
+                writePin(AUX_PWR_EN, 1);
                 terminalOut((char *) "Set AUX_EN to 1");
                 return(0);
             }
@@ -793,8 +814,8 @@ int pwrCmd(int argCnt)
         {
             if ( isPowered == true )
             {
-                writePin(OCP_MAIN_PWR_EN, 0);
-                writePin(OCP_AUX_PWR_EN, 0);
+                writePin(MAIN_PWR_EN, 0);
+                writePin(AUX_PWR_EN, 0);
                 delay(100);
                 if ( readPin(NIC_PWR_GOOD_OCP1) == 0 )
                     terminalOut((char *) "Power down sequence complete");
@@ -815,7 +836,7 @@ int pwrCmd(int argCnt)
             }
             else
             {
-                writePin(OCP_MAIN_PWR_EN, 0);
+                writePin(MAIN_PWR_EN, 0);
                 terminalOut((char *) "Set MAIN_PWR_EN to 0");
                 return(0);
             }
@@ -829,7 +850,7 @@ int pwrCmd(int argCnt)
             }
             else
             {
-                writePin(OCP_AUX_PWR_EN, 0);
+                writePin(AUX_PWR_EN, 0);
                 terminalOut((char *) "Set AUX_PWR_EN to 0");
                 return(0);
             }
@@ -871,11 +892,11 @@ int versCmd(int arg)
   */
 bool isCardPresent(void)
 {
-    uint8_t         present = readPin(OCP_PRSNTB0_N);
+    uint8_t         present = readPin(PRSNTB0_N);
 
-    present |= (readPin(OCP_PRSNTB1_N) << 1);
-    present |= (readPin(OCP_PRSNTB2_N) << 2);
-    present |= (readPin(OCP_PRSNTB3_N) << 3);
+    present |= (readPin(PRSNTB1_N) << 1);
+    present |= (readPin(PRSNTB2_N) << 2);
+    present |= (readPin(PRSNTB3_N) << 3);
 
     if ( present == 0xF )
         return(false);

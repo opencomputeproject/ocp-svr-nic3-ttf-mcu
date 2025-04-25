@@ -39,12 +39,12 @@ void setup()
   // NOTE: Output pins will be 0 initially
   // then updated on any writePin()
   configureIOPins();
-  writePin(OCP_HEARTBEAT_LED, 1);
+  writePin(HEARTBEAT_LED, 1);
   readAllPins();
 
   // disable main & aux power to NIC 3.0 card
-  writePin(OCP_MAIN_PWR_EN, 0);
-  writePin(OCP_AUX_PWR_EN, 0);
+  writePin(MAIN_PWR_EN, 0);
+  writePin(AUX_PWR_EN, 0);
 
   // deassert PHY reset
   writePin(NCSI_RST_N, 1);
@@ -104,7 +104,7 @@ void loop()
     {
         time = millis();
         LEDstate = LEDstate ? 0 : 1;
-        digitalWrite(OCP_HEARTBEAT_LED, LEDstate);
+        digitalWrite(HEARTBEAT_LED, LEDstate);
     }
 
   if ( isFirstTime )
