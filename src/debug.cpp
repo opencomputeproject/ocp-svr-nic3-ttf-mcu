@@ -250,6 +250,14 @@ int debug(int arg)
       debug_reset();
     else if ( strcmp(tokens[1], "flash") == 0 )
       debug_dump_eeprom();
+      else if ( strcmp(tokens[1], "init") == 0 )  // debug - init pca9546
+      {
+        terminalOut((char *) "Initializing PCA9546...");
+        SerialUSB.flush();
+        Wire.beginTransmission(0x70);
+        Wire.write(0x01);              // Enable channel 0
+        Wire.endTransmission();
+      }
     else
     {
       terminalOut((char *) "Invalid debug command");

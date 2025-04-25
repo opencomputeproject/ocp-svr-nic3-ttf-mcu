@@ -7,7 +7,10 @@
 #include <Arduino.h>
 #include "cli.hpp"
 
-#define VERSION_ID               "1.0.0"
+// test versions 1.0.x
+// .0 = prior to 4/25 pm
+// .1 = 4/25 pm 
+#define VERSION_ID               "1.0.1"
 
 #define X01_VALUE                 1
 #define BUILD_DATE                __DATE__
