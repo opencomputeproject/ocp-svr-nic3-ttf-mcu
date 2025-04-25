@@ -37,7 +37,7 @@
 
 // Number of pins defined in PinDescription array in src/variants.cpp
 #define PINS_COUNT           (45)
-#define NUM_DIGITAL_PINS     (38)
+#define NUM_DIGITAL_PINS     (45)
 
 #define NUM_ANALOG_INPUTS    (0u)
 #define NUM_ANALOG_OUTPUTS   (0u)
