@@ -18,6 +18,7 @@
 #define MAX_LINE_SZ               80
 #define OUTBFR_SIZE               (MAX_LINE_SZ * 3)
 #define MAX_I2C_BUS_NUM           1
+#define PCA9546_ADDR              0x70
 
 // I/O Pins (using Arduino scheme, see variant.cpp the spacing between defines aligns with the
 // comments in that file for readability purposes. 

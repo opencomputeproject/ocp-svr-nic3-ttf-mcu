@@ -19,22 +19,26 @@ extern volatile uint32_t    scanClockPulseCounter;
 extern volatile bool        enableScanClk;
 extern volatile uint32_t    scanShiftRegister_0;
 extern uint8_t              currentI2C_Bus;
+extern uint8_t              currentSlot;
 
 void debug_scan(void);
 
-// pin defs used for 1) pin init and 2) copied into volatile status structure
-// to maintain state of inputs pins that get written 3) pin names (nice, right?) ;-)
-// NOTE: Any I/O that is connected to the DIP switches HAS to be an input because those
-// switches can be strapped to ground.  Thus, if the pin was an output and a 1 was
-// written, there would be a dead short on that pin (no resistors).
+// Pin defs used for 1) pin init and 2) copied into volatile status structure
+// to maintain state of inputs pins that get written 3) pin names for display purposes
+
+// The pin #define (eg 'TEMP_WARN') is defined in main.hpp and is the index into the
+// pin configuration table g_APinDescription[] in src/variant.cpp in Arduino style.
+
 // NOTE: The order of the entries in this table is the order they are displayed by the
 // 'pins' command. There is no other signficance to the order.  The first entry in a
 // pair is the left column while the second entry is the right column.
 //
 // NOTE: 'row' in comments below is relative to the start row of the displayed data
-// First entry is left column, second entry is right column.
+// approx. row 4 - not to be confused with full-screen status command layout.
+// ------------------------------------------------------------------------------------
+ const pin_mgt_t     staticPins[] = 
+ {
 
- const pin_mgt_t     staticPins[] = {
 // row 1
   {                TEMP_WARN, INPUT,         ACT_HI, "TEMP_WARN"},
   {              MAIN_PWR_EN, OUTPUT,        ACT_HI, "MAIN_EN"},
@@ -45,29 +49,27 @@ void debug_scan(void);
 
 // row 3
   {               FAN_ON_AUX, INPUT,         ACT_HI, "FAN_ON_AUX"},
-  {            MAIN_EN_OCP2, OUTPUT,         ACT_LO, "MAIN_EN_OCP2"},
+  {            MAIN_EN_OCP2, OUTPUT,         ACT_HI, "MAIN_EN_OCP2"},
 
 // row 4
-  {              ATX_PWR_OK, INPUT,          ACT_LO, "ATX_PWR_OK"},
+  {              ATX_PWR_OK, INPUT,          ACT_HI, "ATX_PWR_OK"},
   {             AUX_EN_OCP2, OUTPUT,         ACT_HI, "AUX_EN_OCP2"},
 
 // row 5
   {               PRSNTB0_N, INPUT,          ACT_LO, "PRSNTB0_N"},
-  {          PRSNTB0_OCP2_N, OUTPUT,         ACT_LO, "PRSNTB0_OCP2_N"},
-
+  {          PRSNTB0_OCP2_N, INPUT,          ACT_LO, "PRSNTB0_OCP2_N"},
 
 // row 6
   {               PRSNTB1_N, INPUT,          ACT_LO, "PRSNTB1_N"},
   {          PRSNTB1_OCP2_N, INPUT,          ACT_LO, "PRSNTB1_OCP2_N"},
 
-
 // row 7
   {               PRSNTB2_N, INPUT,          ACT_LO, "PRSNTB2_N"},
-  {          PRSNTB2_OCP2_N, OUTPUT,         ACT_HI, "PRSNTB2_OCP2_N"},
+  {          PRSNTB2_OCP2_N, INPUT,          ACT_LO, "PRSNTB2_OCP2_N"},
 
 // row 8
   {               PRSNTB3_N, INPUT,          ACT_LO, "PRSNTB3_N"},
-  {          PRSNTB3_OCP2_N, INPUT_PULLDOWN, ACT_HI, "PRSNTB3_OCP2_N"},
+  {          PRSNTB3_OCP2_N, INPUT,          ACT_LO, "PRSNTB3_OCP2_N"},
 
 // row 9
   {               BRD_VER_0, INPUT,          ACT_HI, "BRD_VER_0"},
@@ -78,21 +80,28 @@ void debug_scan(void);
   {               PWRBRK_N, INPUT,           ACT_LO, "PWRBRK_N"},
 
 // row 11
-  {          HEARTBEAT_LED, OUTPUT,          ACT_LO, "HEARTBEAT_LED"}, 
-  {            PWRBRK_OCP2, OUTPUT,          ACT_LO, "PWRBRK_OCP2"},
+  {          HEARTBEAT_LED, OUTPUT,          ACT_HI, "HEARTBEAT_LED"}, 
+  {            PWRBRK_OCP2, INPUT,           ACT_LO, "PWRBRK_OCP2_N"},    
 
 // row 12
   {                PERST0_N, INPUT,          ACT_LO, "PERST0_N"},
   {           PERST4_OCP2_N, INPUT,          ACT_LO, "PERST4_OCP2_N"},
 
 // row 13
-{                NCSI_RST_N, INPUT,          ACT_HI, "NCSI_RST_N"},
-{           NCSI_RST_OCP2_N, OUTPUT,         ACT_HI, "NCSI_RST_OCP2_N"},
+{                NCSI_RST_N, INPUT,          ACT_LO, "NCSI_RST_N"},
+{           NCSI_RST_OCP2_N, INPUT,          ACT_LO, "NCSI_RST_OCP2_N"},
 
 // row 14
   {       NIC_PWR_GOOD_OCP1, INPUT,          ACT_HI, "NIC_PWR_GOOD_OCP1"},
   {       NIC_PWR_GOOD_OCP2, INPUT,          ACT_HI, "NIC_PWR_GOOD_OCP2"},
 
+// scan chain pins, not really useful in display, but easiest way to configure is this
+// NOTE: They will NOT be displayed per filter in pinsCmd()
+    {           OCP_SCAN_LD_N, OUTPUT,         ACT_LO, "SCAN_LD_N"},
+    {        OCP_SCAN_DATA_IN, INPUT,          ACT_HI, "SCAN_DATA_IN"},      // "in" from NIC 3.0 card (baseboard perspective)
+
+    {            OCP_SCAN_CLK, OUTPUT,         ACT_LO, "SCAN_CLK"},
+    {       OCP_SCAN_DATA_OUT, OUTPUT,         ACT_HI, "SCAN_DATA_OUT"},     // "out" to NIC 3.0 card
 };
 
 uint16_t      static_pin_count = sizeof(staticPins) / sizeof(pin_mgt_t);
@@ -231,9 +240,10 @@ int readCmd(int arg)
     uint8_t       pinNo = atoi(tokens[1]);
     uint8_t       index = getPinIndex(pinNo);
 
-    if ( isCardPresent() == false )
+    if ( isCardPresent(currentSlot) == false )
     {
-        terminalOut((char *) "NIC card is not present; cannot read an I/O pin");
+        sprintf(outBfr, "NIC card in slot %u is not present; cannot read an I/O pin", currentSlot);
+        terminalOut(outBfr);
         return(1);
     }
 
@@ -244,8 +254,8 @@ int readCmd(int arg)
     }
 
     (void) readPin(pinNo);
-    sprintf(outBfr, "%s Pin %d (%s) = %d", (staticPins[index].pinFunc == INPUT) ? "Input" : "Output", 
-            pinNo, getPinName(pinNo), pinStates[index]);
+    sprintf(outBfr, "%s Pin %d slot %u (%s) = %d", (staticPins[index].pinFunc == INPUT) ? "Input" : "Output", 
+            pinNo, currentSlot, getPinName(pinNo), pinStates[index]);
     terminalOut(outBfr);
     return(0);
 }
@@ -263,9 +273,10 @@ int writeCmd(int argCnt)
     uint8_t     value = atoi(tokens[2]);
     uint8_t     index = getPinIndex(pinNo);
 
-    if ( isCardPresent() == false )
+    if ( isCardPresent(currentSlot) == false )
     {
-        terminalOut((char *) "NIC card is not present; cannot write an I/O pin");
+        sprintf(outBfr, "NIC card not present in selected slot %u; no power info available", currentSlot);
+        terminalOut(outBfr);
         return(1);
     }
 
@@ -289,14 +300,14 @@ int writeCmd(int argCnt)
 
     writePin(pinNo, value);
 
-    sprintf(outBfr, "Wrote %d to pin # %d (%s)", value, pinNo, getPinName(pinNo));
+    sprintf(outBfr, "Wrote %d to pin # %d slot %u (%s)", value, pinNo, getPinName(pinNo), currentSlot);
     terminalOut(outBfr);
     return(0);
 }
 
 /**
-  * @name   
-  * @brief  
+  * @name   getPinChar
+  * @brief  get symbol that defines I/O pin direction
   * @param  None
   * @retval 0
   */
@@ -321,13 +332,18 @@ int pinCmd(int arg)
     int         count = static_pin_count;
     int         index = 0;
 
-    if ( isCardPresent() == false )
+    if ( isCardPresent(currentSlot) == false )
     {
-        terminalOut((char *) "NIC card is not present; cannot display I/O pins");
+        sprintf(outBfr, "NIC card not present in selected slot %u; no power info available", currentSlot);
+        terminalOut(outBfr);
         return(1);
     }
 
     terminalOut((char *) " ");
+    sprintf(outBfr, "Slot %u Configured Pins (not showing scan chain pins)", currentSlot);
+    terminalOut(outBfr);
+    terminalOut((char *) " ");
+
     terminalOut((char *) " #           Pin Name   D/S              #        Pin Name      D/S ");
     terminalOut((char *) "-------------------------------------------------------------------- ");
 
@@ -335,6 +351,14 @@ int pinCmd(int arg)
 	
     while ( count > 0 )
     {
+        // don't show scan chain pins, meaningless in pin display context
+        if ( strncmp(staticPins[index].name, "SCAN_", 4) == 0 )
+        {
+            count--;
+            index++;
+            continue;
+        }
+
       if ( count == 1 )
       {
           sprintf(outBfr, "%2d %20s %c %d ", staticPins[index].pinNo, staticPins[index].name,
@@ -406,9 +430,10 @@ int statusCmd(int arg)
     uint16_t        count = EEPROMData.status_delay_secs;
     bool            oneShot = (count == 0) ? true : false;
 
-    if ( isCardPresent() == false )
+    if ( isCardPresent(currentSlot) == false )
     {
-        terminalOut((char *) "NIC card is not present; cannot display status");
+        sprintf(outBfr, "NIC card not present in selected slot %u; no power info available", currentSlot);
+        terminalOut(outBfr);
         return(1);
     }
 
@@ -434,7 +459,7 @@ int statusCmd(int arg)
 
         CURSOR(4,56);
         sprintf(outBfr, "PRSNTB [3:0]   %u%u%u%u %s", readPin(PRSNTB3_N), readPin(PRSNTB2_N), 
-                readPin(PRSNTB1_N), readPin(PRSNTB0_N), isCardPresent() ? "CARD" : "VOID");
+                readPin(PRSNTB1_N), readPin(PRSNTB0_N), isCardPresent(currentSlot) ? "CARD" : "VOID");
         displayLine(outBfr);
 
         CURSOR(5,1);
@@ -682,7 +707,7 @@ uint32_t queryScanChain(bool displayResults)
   */
 static void pwrCmdHelp(void)
 {
-    terminalOut((char *) "Usage: power <up | down | status> <main | aux | card>");
+    terminalOut((char *) "Usage: power <up | down | status> <main | aux | card> applies to current slot");
     terminalOut((char *) "  'power status' requires no argument and shows the power status of NIC card");
     terminalOut((char *) "  main = MAIN_EN to NIC card; aux = AUX_EN to NIC card; ");
     terminalOut((char *) "  card = AUX_EN=1 then pdelay msecs then MAIN_EN=1; see 'set' command for pdelay");
@@ -713,9 +738,10 @@ int pwrCmd(int argCnt)
         return(1);
     }
 
-    if ( isCardPresent() == false )
+    if ( isCardPresent(currentSlot) == false )
     {
-        terminalOut((char *) "NIC card is not present; no power info available");
+        sprintf(outBfr, "NIC card not present in selected slot %u; no power info available", currentSlot);
+        terminalOut(outBfr);
         return(1);
     }
 
@@ -896,11 +922,9 @@ void i2cHelp(void)
     terminalOut((char *) "I2C bus numbering per PCA9546: 0=OCP slot 1, 1=OCP slot 2");
     sprintf(outBfr, "'i2c sel N' selects I2C bus N from PCA9546; N=0..%u", MAX_I2C_BUS_NUM);
     terminalOut(outBfr);
-    sprintf(outBfr, "'i2c scan' scans the selected I2C bus, currently %u (OCP slot %u)", currentI2C_Bus, currentI2C_Bus + 1);
+    sprintf(outBfr, "'i2c scan' scans the selected I2C bus, currently %u (OCP slot %u)", currentI2C_Bus, currentSlot);
     terminalOut(outBfr);
 }
-
-
 
 /**
   * @name   i2cCmd
@@ -908,7 +932,7 @@ void i2cHelp(void)
   * @param  tokens[1]  sub-command: sel, scan
   * @param  tokens[2]  if sel sub-command, bus # N/A for scan sub-command
   * 
-  * @retval None
+  * @retval N/A
   */
 int i2cCmd(int argCnt)
 {
@@ -944,11 +968,11 @@ int i2cCmd(int argCnt)
         terminalOut(outBfr);
         SerialUSB.flush();
 
-        Wire.beginTransmission(0x70);
+        Wire.beginTransmission(PCA9546_ADDR);
         Wire.write(chSel + 1);              // bus channels are ordinal 1=bus 1, etc.             
         Wire.endTransmission();
         delay(500);
-        sprintf(outBfr, "  PCA9546 initialized  channel %u, run 'i2c scan' to scan that I2C bus", currentI2C_Bus);
+        sprintf(outBfr, "  PCA9546 initialized for channel %u", currentI2C_Bus);
         terminalOut(outBfr);
         return(0);
     }
@@ -972,18 +996,32 @@ int i2cCmd(int argCnt)
 /**
  * 
   * @name   isCardPresent
-  * @brief  Determine if NIC card is present
-  * @param  None
+  * @brief  Determine if NIC card is present in a slot
+  * @param  slot    0=slot 1, 1=slot 2
   * @retval true if card present, else false
   */
-bool isCardPresent(void)
+bool isCardPresent(uint8_t slot)
 {
-    uint8_t         present = readPin(PRSNTB0_N);
+    uint8_t         present;
 
-    present |= (readPin(PRSNTB1_N) << 1);
-    present |= (readPin(PRSNTB2_N) << 2);
-    present |= (readPin(PRSNTB3_N) << 3);
+    if ( slot == 1 )
+    {
+        present = readPin(PRSNTB0_N);
+        present |= (readPin(PRSNTB1_N) << 1);
+        present |= (readPin(PRSNTB2_N) << 2);
+        present |= (readPin(PRSNTB3_N) << 3);
+    }
+    else
+    {
+        present = readPin(PRSNTB0_OCP2_N);
+        present |= (readPin(PRSNTB1_OCP2_N) << 1);
+        present |= (readPin(PRSNTB2_OCP2_N) << 2);
+        present |= (readPin(PRSNTB3_OCP2_N) << 3);
+    }    
 
+    // TODO state the rule here to determine if card is present
+    // ie if present is 3 is that correct?  Or is it really
+    // just 0xF
     if ( present == 0xF )
         return(false);
     
@@ -999,13 +1037,14 @@ bool isCardPresent(void)
   */
 int scanCmd(int argCnt)
 {
-    if ( isCardPresent() )
+    if ( isCardPresent(currentSlot) )
     {
         queryScanChain(true);
     }
     else
     {
-        terminalOut((char *) "NIC card is not present; cannot query scan chain");
+        sprintf(outBfr, "NIC card not present in selected slot %u; cannot query scan chain", currentSlot);
+        terminalOut(outBfr);
     }
 
     return(0);

@@ -13,6 +13,7 @@ static char             outBfr[OUTBFR_SIZE];
 extern char             *tokens[];
 extern uint8_t          eepromAddrCount;
 extern uint8_t          currentI2C_Bus;
+extern uint8_t          currentSlot;
 
 // --------------------------------------------
 // dumpMem() - debug utility to dump memory
@@ -79,14 +80,7 @@ void debug_scan(void)
   uint32_t    startTime = millis();
   const char  *s = "unknown" ;
 
-//  delay(1000);
-  //terminalOut ((char *) "Initializing PCA9546 for channel 0");
-  // Wire.beginTransmission(0x70);
-  // Wire.write(0x01);              // Enable channel 0
-  // Wire.endTransmission();
-  //terminalOut ((char *) "  Initialization complete");
-
-  sprintf(outBfr, "Scanning I2C bus # %u...", currentI2C_Bus);
+  sprintf(outBfr, "Scanning I2C bus # %u for slot %u", currentI2C_Bus, currentSlot);
   terminalOut(outBfr);
   SerialUSB.flush();
   delay(500);
@@ -101,7 +95,7 @@ void debug_scan(void)
         s = "U2 INA219";
       else if ( i == 0x41 )
         s = "U3 INA219";
-      else if ( i == 0x70 )
+      else if ( i == PCA9546_ADDR )
         s = "PCA9546";
       else
       {

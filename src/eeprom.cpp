@@ -16,6 +16,8 @@
 
 extern const uint16_t   static_pin_count;
 extern char             *tokens[];
+extern uint8_t          currentSlot;                // cardinal numbering 1 or 2
+
 static char             outBfr[OUTBFR_SIZE];
 const uint32_t          EEPROM_signature = 0xDE110C04;
 
@@ -215,36 +217,21 @@ uint16_t extractField(char *t, uint16_t field_offset)
 // --------------------------------------------
 // eepromCmd() - 'eeprom' command works on FRU
 // EEPROM only; simulated EEPROM is called 
-// FLASH to user.
+// FLASH to user and accessible in xdebug cmd
 // --------------------------------------------
 int eepromCmd(int arg)
 {
     uint16_t          eepromAddr = 0;
-    uint8_t           eepromI2CAddr = 0x52;
+    uint8_t           eepromI2CAddr = 0x52;             // default, address selected based on currentSlot
     char              tempStr[256];
     uint16_t          field_offset;
-    uint8_t           slot;
     uint32_t          deltaTime;
     time_t            t;
 
-    if ( isCardPresent() == false )
+    if ( isCardPresent(currentSlot) == false )
     {
-        terminalOut((char *) "NIC card is not present; cannot query FRU EEPROM");
-        return(1);
-    }
-
-    // read the slot ID, which determines the FRU EEPROM I2C address
-    // NOTE: Slot ID pins are tied to ground on TTF so zero here
-    // TODO: Use slot ID as board rev?
-    slot = 0;
-
-    if ( slot >= 0 && slot <= 3 )
-    {
-        eepromI2CAddr = eepromAddresses[slot];
-    }
-    else
-    {
-        terminalOut((char *) "Invalid slot ID, cannot determine EEPROM I2C address");
+        sprintf(outBfr, "NIC card is not present in selected slot %u; cannot query FRU EEPROM", currentSlot);
+        terminalOut(outBfr);
         return(1);
     }
 
@@ -252,7 +239,7 @@ int eepromCmd(int arg)
     {
         if ( strcmp(tokens[1], "show") != 0 )
         {
-            terminalOut((char *) "Invalid subcommand, use 'show' to display EEPROM contents.");
+            terminalOut((char *) "Invalid subcommand, use 'show' to display FRU EEPROM contents.");
             return(1);
         }
     }
@@ -266,7 +253,7 @@ int eepromCmd(int arg)
 
             if ( offset > MAX_EEPROM_ADDR )
             {
-                sprintf(outBfr, "offset of %d exceeds EEPROM capacity, use a smaller number", offset);
+                sprintf(outBfr, "offset of %d exceeds FRU EEPROM capacity, use a smaller number", offset);
                 SHOW();
                 return(1);
             }
@@ -295,17 +282,26 @@ int eepromCmd(int arg)
         return(1);
     }
 
+    // TODO this logic is flaky
+    // select the EEPROM address from the table, first validating the slot
+    // number to avoid segfault
+    if ( currentSlot > 0 && currentSlot < 3 )
+    {
+        eepromI2CAddr = eepromAddresses[currentSlot - 1];
+    }
+
     // the first byte in the EEPROM should be a 1 which is the format version
     // TODO: this may evolve over time and the code below need to be refactored
+
     readEEPROM(eepromI2CAddr, 0, EEPROMBuffer, 1);
     if ( EEPROMBuffer[0] != 1 )
     {
-        sprintf(outBfr, "Unable to locate FRU EEPROM at expected SMB address 0x%02X", eepromI2CAddr);
+        sprintf(outBfr, "Unable to locate FRU EEPROM at expected SMB address 0x%02X on slot %u", eepromI2CAddr, currentSlot);
         SHOW();
         return(0);
     }
 
-    sprintf(outBfr, "FRU EEPROM found at SMB address 0x%02x", eepromI2CAddr);
+    sprintf(outBfr, "FRU EEPROM found at SMB address 0x%02x in slot %u", eepromI2CAddr, currentSlot);
     SHOW();
 
     // read common header

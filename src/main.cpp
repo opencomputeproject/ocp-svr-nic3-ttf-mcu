@@ -25,7 +25,8 @@ void timers_Init(void);
 
 uint8_t         boardIDpins;        // or'd BOARD_ID_bits 2..1
 uint8_t         boardIDReal;        // adjusted to align with X06 =  6, X07 = 6 etc
-uint8_t         currentI2C_Bus = 0; // currently selected I2C bus, default is 0
+uint8_t         currentI2C_Bus = 0; // currently selected I2C bus, default is 0 (slot 1) (Ordinal number to align with PCA9546 pins)
+uint8_t         currentSlot =  1;   // current NIC card slot in use, default is 1 (Cardinal numbering to align with silkscreen)
 
 /**
   * @name   setup
@@ -58,8 +59,8 @@ void setup()
   timers_Init();
 
   // Start serial interface
-  // NOTE: Baud rate isn't applicable to USB...
-  // NOTE: No wait here, loop() does that
+  // NOTE: Baud rate isn't applicable to USB...but required by interface
+  // NOTE: No wait here, loop() does that to check for when it is up
   SerialUSB.begin(115200);
 
   // start I2C interface at 100K
@@ -67,9 +68,9 @@ void setup()
   Wire.setClock(100000);
   delay(1000);
 
-  // select bus 0 of PCA9564A for OCP1
-  Wire.beginTransmission(0x70);
-  Wire.write(currentI2C_Bus + 1);     // selected bus is ordinal, but PCA is cardinal (bus 1 = 1)
+  // select default bus of PCA9564A for OCP1
+  Wire.beginTransmission(PCA9546_ADDR);
+  Wire.write(currentI2C_Bus + 1);     // selected bus is ordinal, but PCA cmd is cardinal (bus 0 = 1)
   Wire.endTransmission();
 
 } // setup()
