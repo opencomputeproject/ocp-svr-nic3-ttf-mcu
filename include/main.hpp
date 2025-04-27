@@ -10,13 +10,14 @@
 // test versions 1.0.x
 // .0 = prior to 4/25 pm
 // .1 = 4/25 pm 
-#define VERSION_ID               "1.0.2"
+#define VERSION_ID               "1.0.3"
 
 #define X01_VALUE                 1
 #define BUILD_DATE                __DATE__
 #define BUILD_TIME                __TIME__
 #define MAX_LINE_SZ               80
 #define OUTBFR_SIZE               (MAX_LINE_SZ * 3)
+#define MAX_I2C_BUS_NUM           1
 
 // I/O Pins (using Arduino scheme, see variant.cpp the spacing between defines aligns with the
 // comments in that file for readability purposes. 

@@ -25,6 +25,7 @@ void timers_Init(void);
 
 uint8_t         boardIDpins;        // or'd BOARD_ID_bits 2..1
 uint8_t         boardIDReal;        // adjusted to align with X06 =  6, X07 = 6 etc
+uint8_t         currentI2C_Bus = 0; // currently selected I2C bus, default is 0
 
 /**
   * @name   setup
@@ -49,7 +50,7 @@ void setup()
   // deassert PHY reset
   writePin(NCSI_RST_N, 1);
 
-  // get board ID: X06 = 6 because all 3 ID pins should be low (0) + base value of 6 (X06)
+  // get board ID
   boardIDpins = (readPin(BRD_VER_1) << 1) | readPin(BRD_VER_0);
   boardIDReal = boardIDpins;
 
@@ -66,18 +67,10 @@ void setup()
   Wire.setClock(100000);
   delay(1000);
 
-#if 0
-
-    Wire.beginTransmission(0x70);
-    Wire.write(0);              // Deselect all channels
-    Wire.endTransmission();
-    delay(500);
-
   // select bus 0 of PCA9564A for OCP1
   Wire.beginTransmission(0x70);
-  Wire.write(0x01);              // Enable channel 0
+  Wire.write(currentI2C_Bus + 1);     // selected bus is ordinal, but PCA is cardinal (bus 1 = 1)
   Wire.endTransmission();
-#endif
 
 } // setup()
 

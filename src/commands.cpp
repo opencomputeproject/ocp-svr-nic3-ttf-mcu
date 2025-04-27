@@ -11,12 +11,16 @@
 #include "eeprom.hpp"
 #include "commands.hpp"
 #include <math.h>
+#include <Wire.h>
 
 extern char                 *tokens[];
 extern EEPROM_data_t        EEPROMData;
 extern volatile uint32_t    scanClockPulseCounter;
 extern volatile bool        enableScanClk;
 extern volatile uint32_t    scanShiftRegister_0;
+extern uint8_t              currentI2C_Bus;
+
+void debug_scan(void);
 
 // pin defs used for 1) pin init and 2) copied into volatile status structure
 // to maintain state of inputs pins that get written 3) pin names (nice, right?) ;-)
@@ -32,58 +36,58 @@ extern volatile uint32_t    scanShiftRegister_0;
 
  const pin_mgt_t     staticPins[] = {
 // row 1
-  {               TEMP_WARN, INPUT,          ACT_HI, "TEMP_WARN"},
-  {         MAIN_PWR_EN, OUTPUT,         ACT_HI, "MAIN_EN"},
+  {                TEMP_WARN, INPUT,         ACT_HI, "TEMP_WARN"},
+  {              MAIN_PWR_EN, OUTPUT,        ACT_HI, "MAIN_EN"},
 
 // row 2
-  {               TEMP_CRIT, INPUT,          ACT_HI, "TEMP_CRIT"},
-  {          AUX_PWR_EN, OUTPUT,         ACT_HI, "AUX_EN"},
+  {                TEMP_CRIT, INPUT,         ACT_HI, "TEMP_CRIT"},
+  {               AUX_PWR_EN, OUTPUT,        ACT_HI, "AUX_EN"},
 
 // row 3
-  {              FAN_ON_AUX, INPUT,          ACT_HI, "FAN_ON_AUX"},
-  {            MAIN_EN_OCP2, INPUT,          ACT_LO, "MAIN_EN_OCP2"},
+  {               FAN_ON_AUX, INPUT,         ACT_HI, "FAN_ON_AUX"},
+  {            MAIN_EN_OCP2, OUTPUT,         ACT_LO, "MAIN_EN_OCP2"},
 
 // row 4
   {              ATX_PWR_OK, INPUT,          ACT_LO, "ATX_PWR_OK"},
   {             AUX_EN_OCP2, OUTPUT,         ACT_HI, "AUX_EN_OCP2"},
 
 // row 5
-  {           PRSNTB0_N, INPUT,          ACT_LO, "PRSNTB0_N"},
+  {               PRSNTB0_N, INPUT,          ACT_LO, "PRSNTB0_N"},
   {          PRSNTB0_OCP2_N, OUTPUT,         ACT_LO, "PRSNTB0_OCP2_N"},
 
 
 // row 6
-  {           PRSNTB1_N, INPUT,          ACT_LO, "PRSNTB1_N"},
+  {               PRSNTB1_N, INPUT,          ACT_LO, "PRSNTB1_N"},
   {          PRSNTB1_OCP2_N, INPUT,          ACT_LO, "PRSNTB1_OCP2_N"},
 
 
 // row 7
-  {           PRSNTB2_N, INPUT,          ACT_LO, "PRSNTB2_N"},
+  {               PRSNTB2_N, INPUT,          ACT_LO, "PRSNTB2_N"},
   {          PRSNTB2_OCP2_N, OUTPUT,         ACT_HI, "PRSNTB2_OCP2_N"},
 
 // row 8
-  {           PRSNTB3_N, INPUT,          ACT_LO, "PRSNTB3_N"},
+  {               PRSNTB3_N, INPUT,          ACT_LO, "PRSNTB3_N"},
   {          PRSNTB3_OCP2_N, INPUT_PULLDOWN, ACT_HI, "PRSNTB3_OCP2_N"},
 
 // row 9
-  {               BRD_VER_0, INPUT_PULLDOWN, ACT_HI, "BRD_VER_0"},
-  {               BRD_VER_1, INPUT_PULLDOWN, ACT_HI, "BRD_VER_1"},
+  {               BRD_VER_0, INPUT,          ACT_HI, "BRD_VER_0"},
+  {               BRD_VER_1, INPUT,          ACT_HI, "BRD_VER_1"},
 
 // row 10
-  {              WAKE_N, INPUT,          ACT_LO, "WAKE_N"},
-  {            PWRBRK_N, INPUT,          ACT_LO, "PWRBRK_N"},
+  {                 WAKE_N, INPUT,           ACT_LO, "WAKE_N"},
+  {               PWRBRK_N, INPUT,           ACT_LO, "PWRBRK_N"},
 
 // row 11
-  {       HEARTBEAT_LED, OUTPUT,         ACT_LO, "HEARTBEAT_LED"}, 
-  {             PWRBRK_OCP2, OUTPUT,         ACT_LO, "PWRBRK_OCP2"},
+  {          HEARTBEAT_LED, OUTPUT,          ACT_LO, "HEARTBEAT_LED"}, 
+  {            PWRBRK_OCP2, OUTPUT,          ACT_LO, "PWRBRK_OCP2"},
 
 // row 12
   {                PERST0_N, INPUT,          ACT_LO, "PERST0_N"},
   {           PERST4_OCP2_N, INPUT,          ACT_LO, "PERST4_OCP2_N"},
 
 // row 13
-{              NCSI_RST_N, INPUT,          ACT_HI, "NCSI_RST_N"},
-{         NCSI_RST_OCP2_N, OUTPUT,         ACT_HI, "NCSI_RST_OCP2_N"},
+{                NCSI_RST_N, INPUT,          ACT_HI, "NCSI_RST_N"},
+{           NCSI_RST_OCP2_N, OUTPUT,         ACT_HI, "NCSI_RST_OCP2_N"},
 
 // row 14
   {       NIC_PWR_GOOD_OCP1, INPUT,          ACT_HI, "NIC_PWR_GOOD_OCP1"},
@@ -681,7 +685,7 @@ static void pwrCmdHelp(void)
     terminalOut((char *) "Usage: power <up | down | status> <main | aux | card>");
     terminalOut((char *) "  'power status' requires no argument and shows the power status of NIC card");
     terminalOut((char *) "  main = MAIN_EN to NIC card; aux = AUX_EN to NIC card; ");
-    terminalOut((char *) "  card = MAIN_EN=1 then pdelay msecs then AUX_EN=1; see 'set' command for pdelay");
+    terminalOut((char *) "  card = AUX_EN=1 then pdelay msecs then MAIN_EN=1; see 'set' command for pdelay");
 }
 
 /**
@@ -715,7 +719,8 @@ int pwrCmd(int argCnt)
         return(1);
     }
 
-    if (  mainPin == 1 &&  auxPin == 1 && pwrGoodPin )
+    // all 3 conditions must be met for NIC card to be considered powered up
+    if (  mainPin == 1 &&  auxPin == 1 && pwrGoodPin == 1 )
         isPowered = true;
 
     if ( argCnt == 1 )
@@ -746,11 +751,11 @@ int pwrCmd(int argCnt)
         {
             if ( isPowered == false )
             {
-                sprintf(outBfr, "Starting NIC power up sequence, delay = %d msec", EEPROMData.pwr_seq_delay_msec);
+                sprintf(outBfr, "Starting NIC slot 1 power up sequence, delay = %d msec", EEPROMData.pwr_seq_delay_msec);
                 SHOW();
-                writePin(MAIN_PWR_EN, 1);
-                delay(EEPROMData.pwr_seq_delay_msec);
                 writePin(AUX_PWR_EN, 1);
+                delay(EEPROMData.pwr_seq_delay_msec);
+                writePin(MAIN_PWR_EN, 1);
 
                 // NIC card takes a bit of time to power up
                 delay(50);
@@ -817,10 +822,12 @@ int pwrCmd(int argCnt)
                 writePin(MAIN_PWR_EN, 0);
                 writePin(AUX_PWR_EN, 0);
                 delay(100);
-                if ( readPin(NIC_PWR_GOOD_OCP1) == 0 )
+
+                // all 3 pins should go to zer0 when card is powered down
+                if ( readPin(NIC_PWR_GOOD_OCP1) == 0 && readPin(AUX_PWR_EN) == 0 && readPin(MAIN_PWR_EN) == 0 )
                     terminalOut((char *) "Power down sequence complete");
                 else
-                    terminalOut((char *) "Power down failed; NIC_PWR_GOOD = 1");
+                    terminalOut((char *) "Power down failed; use 'pins' command to view pin states");
             }
             else
             {
@@ -884,7 +891,86 @@ int versCmd(int arg)
     return(0);
 }
 
+void i2cHelp(void)
+{
+    terminalOut((char *) "I2C bus numbering per PCA9546: 0=OCP slot 1, 1=OCP slot 2");
+    sprintf(outBfr, "'i2c sel N' selects I2C bus N from PCA9546; N=0..%u", MAX_I2C_BUS_NUM);
+    terminalOut(outBfr);
+    sprintf(outBfr, "'i2c scan' scans the selected I2C bus, currently %u (OCP slot %u)", currentI2C_Bus, currentI2C_Bus + 1);
+    terminalOut(outBfr);
+}
+
+
+
 /**
+  * @name   i2cCmd
+  * @brief  I2C functionality
+  * @param  tokens[1]  sub-command: sel, scan
+  * @param  tokens[2]  if sel sub-command, bus # N/A for scan sub-command
+  * 
+  * @retval None
+  */
+int i2cCmd(int argCnt)
+{
+    int         chSel;
+
+    if ( argCnt == 0 )
+    {
+        i2cHelp();
+        return(1);
+    }
+
+    // sel 0|1 initializes PCA9546 for that channel #
+    if ( strcmp(tokens[1], "sel") == 0 )
+    {
+        if ( argCnt != 2 )
+        {
+            terminalOut((char *) "Not enough arguments for 'sel' command");
+            i2cHelp();
+            return(1);
+        }
+
+        chSel = atoi(tokens[2]);
+        if ( chSel < 0 || chSel > MAX_I2C_BUS_NUM )
+        {
+            sprintf(outBfr, "Invalid channel '%u'", chSel);
+            terminalOut(outBfr);
+            i2cHelp();
+            return(1);
+        }
+
+        currentI2C_Bus = chSel;
+        sprintf(outBfr, "Initializing PCA9546 for channel %u", currentI2C_Bus);
+        terminalOut(outBfr);
+        SerialUSB.flush();
+
+        Wire.beginTransmission(0x70);
+        Wire.write(chSel + 1);              // bus channels are ordinal 1=bus 1, etc.             
+        Wire.endTransmission();
+        delay(500);
+        sprintf(outBfr, "  PCA9546 initialized  channel %u, run 'i2c scan' to scan that I2C bus", currentI2C_Bus);
+        terminalOut(outBfr);
+        return(0);
+    }
+
+    if ( argCnt != 1 )
+    {
+        terminalOut((char *) "Too many arguments");
+        i2cHelp();
+        return(1);
+    }
+
+    if ( strcmp(tokens[1], "scan") == 0 )
+    {
+        debug_scan();
+    }
+
+    return(0);
+
+} // i2CCmd()
+
+/**
+ * 
   * @name   isCardPresent
   * @brief  Determine if NIC card is present
   * @param  None

@@ -41,15 +41,17 @@ int eepromCmd(int arg);
 int pwrCmd(int arg);
 int versCmd(int arg);
 int scanCmd(int arg);
+int i2cCmd(int arg);
 
 // CLI command table
-// CLI_COMMAND_CNT is defined in cli.hpp
+// CLI_COMMAND_CNT is defined in cli.hpp needs to be updated if commands change
 // format is "command", function, required arg count, "help line 1", "help line 2" 
 // NOTE: -1 as arg count means "don't check number of arguments, cmd function will"
-// NOTE: " " (space) on 2nd line of help doesn't display anything (for short helps)
+// NOTE: " " (space) as 2nd line of help doesn't display anything (for short helps)
 // NOTE: These are in alphabetical order for presentation (except help) FYI...
 cli_entry     cmdTable[CLI_COMMAND_CNT] = {
     {"eeprom", eepromCmd,  -1, "'eeprom show' displays FRU EEPROM info areas.",  "'eeprom dump <addr> <length>' dumps <length> bytes @ <addr>"},
+    {"i2c",       i2cCmd,  -1, "'i2c sel N' selects I2C bus #N",                 "'i2c scan' scans selected I2C bus"},
     {"pins",      pinCmd,   0, "Displays pin names and numbers.",                "TTF uses Arduino-style pin numbering shown in this display."},
     {"power",     pwrCmd,  -1, "Control power to NIC 3.0 card.",                 "'power <up|down> <main|aux|card>' or 'power status' "},
     {"read",     readCmd,   1, "Read input pin (Arduino numbering).",            "'read <pin_number>'"},
