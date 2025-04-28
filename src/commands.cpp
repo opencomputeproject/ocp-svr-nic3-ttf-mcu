@@ -300,7 +300,7 @@ int writeCmd(int argCnt)
 
     writePin(pinNo, value);
 
-    sprintf(outBfr, "Wrote %d to pin # %d slot %u (%s)", value, pinNo, getPinName(pinNo), currentSlot);
+    sprintf(outBfr, "Wrote %d to pin # %d slot %u (%s)", value, pinNo, currentSlot, (char *) getPinName(pinNo));
     terminalOut(outBfr);
     return(0);
 }
@@ -668,11 +668,12 @@ int setCmd(int argCnt)
   */
 uint32_t queryScanChain(bool displayResults)
 {
-    uint8_t             shift = 31;
-    char                *s = outBfr;
-    const char          fmt[] = "%-20s ... %d    ";
-    unsigned            i = 0;
+    uint8_t             shift = 31;                     // starting bit # for shift operations
+    char                *s = outBfr;                    // pointer to output buffer
+    const char          fmt[] = "%-20s ... %d    ";     // output format string
+    unsigned            i = 0;                          // indexer
 
+    // clock and capture scan chain data into scanShiftRegister_0
     timers_scanChainCapture();
 
     if ( displayResults == false )
@@ -681,13 +682,15 @@ uint32_t queryScanChain(bool displayResults)
     sprintf(outBfr, "scan chain shift register 0: %08X", (unsigned int) scanShiftRegister_0);
     terminalOut(outBfr);
 
-    // WARNING: This code below expects the entries in scanBitNames[] to be in order order 31..0
+    // WARNING: This code below expects the entries in scanBitNames[] to be in order of 31..0
     // to align with incoming shifted left bits from SCAN_DATA_IN
     while ( i < 32 )
     {
         sprintf(s, fmt, scanBitNames[i++].bitName, (scanShiftRegister_0 & (1 << shift--)) ? 1 : 0);
         s += 30;
         sprintf(s, fmt, scanBitNames[i++].bitName, (scanShiftRegister_0 & (1 << shift--)) ? 1 : 0);
+
+        // increment s pointer to end of format string and add a NULL
         s += 30;
         *s = 0;
 
@@ -779,6 +782,8 @@ int pwrCmd(int argCnt)
             {
                 sprintf(outBfr, "Starting NIC slot 1 power up sequence, delay = %d msec", EEPROMData.pwr_seq_delay_msec);
                 SHOW();
+
+                // sequence card power: AUX then delay then MAIN
                 writePin(AUX_PWR_EN, 1);
                 delay(EEPROMData.pwr_seq_delay_msec);
                 writePin(MAIN_PWR_EN, 1);
@@ -795,9 +800,10 @@ int pwrCmd(int argCnt)
 
                 terminalOut((char *) "Waiting for scan chain data...");
                 delay(2000);
+
+                // first scan is dummy data to clock, second is real data
                 queryScanChain(false);
                 queryScanChain(true);
-
             }
             else
             {

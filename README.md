@@ -4,7 +4,7 @@ Written by Richard Lewis (rick@fmspcb.com) for Fusion Manufacturing Services.
 Originated April 17, 2025 at [GitHub](https://github.com/bentprong/ocp_ttf_dsff)
 Initial Firmware Release: v1.0.0 
 
-## Release v1.0.0 (TBD - fill me in)
+## Release v1.0.3 (Slot 1 Only)
 TBD
 
 ## Overview
@@ -48,14 +48,14 @@ board's firmware.  See [defaults] listed above.
 
 ### Tips:
 Backspace and delete are implemented and erase the previous character typed.
-Up arrow executes the previous command.
+Up arrow executes the previous command or help if no command has yet been entered.
 In this document, <ENTER> means press the keyboard Enter key.
 
 ## Getting Started
 Follow the Wiring and Terminal Instructions below to get started using the TTF board.
 
 The board firmware prompt is "dsff>" and when you see that, you can enter "help<ENTER>" for help on the
-available commands.
+available commands.   The help info is the only documentation provided for board use.
 
 The purpose of the board is to provide support for thermal testing of NIC 3.0 cards.  
 
@@ -83,7 +83,7 @@ have not been tested.
     Mac:      <home> = Users/<username>
 
 4. Log into GitHub.com using your OWN PERSONAL credentials then clone this repository: 
-    bentprong/ocp_ttf 
+    bentprong/ocp_ttf_dsff
     
 into your Projects folder.  Eg, <home>/Documents/Projects/ocp_ttf_dsff
 
@@ -91,7 +91,7 @@ into your Projects folder.  Eg, <home>/Documents/Projects/ocp_ttf_dsff
         a. SSH key generated and installed on this (YOUR) computer for YOU (new GitHub requirement)
         b. SSH key for YOU installed in YOUR GitHub.com account
 
-5. In VSC, choose File | Open Folder... and navigate to <home>/<Projects>/ocp_ttf then highlight that, and
+5. In VSC, choose File | Open Folder... and navigate to <home>/<Projects>/ocp_ttf_dsff then highlight that, and
 click Select Folder.
 
 6. In VSC, click the checkmark in the blue bar at the bottom to build.  This should install necessary files, 
@@ -99,31 +99,30 @@ libraries and tools.  It may take quite a bit of time.  This builds the release 
 release code is flashed to the board using Microchip Studio usually, while the debug code is used by VSC/PIO
 for debugging purposes.
 
-7. In the repo folder platformio, open the README file and follow the instructions to configure PIO for the
-TTF board.  There are 2 steps to this process that are explained in the README.
+NOTE: All of the source files to build the firmware are now contained within the repository.  The need to
+copy files into the Arduino Framework path has been resolved.
 
----
-** FLASHING NOTE ** Failure to exactly follow the instructions in the README in step #7 will
-result in the code not building correctly!   That is because the files that must be copied or
-updated define the pinouts for the TTF project.  You have been warned!
 ---
 
 ## Wiring Instructions
 1. Connect TTF board to ATMEL-ICE and connect ATMEL-ICE to computer
-2. Connect TTF board USB-C port to computer USB port using a DATA CABLE (not a charging only cable).
-3. Windows only: If not already installed, install a terminal emulator program such as TeraTerm.
+2. Connect TTF board USB-C port to computer USB C port using a DATA CABLE (not a charging only cable).
+3. Windows only: If not already installed, install a terminal emulator program such as TeraTerm. You 
+may also need to install a USB Serial Driver.
  
-LED BEHAVIOR: Once the TTF board has been powered up, there will be 2 LEDs that are on solid: one
+LED BEHAVIOR: Once the TTF board has been powered up, there will be 3 LEDs that are on solid: one
 for 3.3V and one for 12V.  These 2 LEDs are near the Power connector.  If either is off, a hardware issue
-exists in one or both power supplies.  These 2 LEDs should always be on.
+exists in one or both power supplies.  These 2 LEDs should always be on.  The other LED that should be
+on is near the 3.3V regulator and labeled 3V3AUX3.
 
-A third LED may be lit if a NIC 3.0 board is inserted into the bay and the power is good to that board. 
-This is the OCP_PWR_GOOD LED.  UPDATE: The NIC 3.0 board is now no longer powered up when the TTF
-board is powered up.  Use the 'power' command to power up the NIC 3.0 board.
+Other LEDs may be lit if a NIC 3.0 board is inserted into a slot and the power is good to that board. 
+Neither NIC 3.0 board is powered up when the TTF board is powered up.  
+Use the 'power' command to power up the NIC 3.0 board.
 
 A heartbeat LED is also present.  When the board is powered up, this
-LED will be on solid.  Once initialization is complete and a serial connection established with a host
-computer, the LED will blink slowly to indicate that the firmware is operational.
+LED will be on solid.  Once initialization is complete and a serial connection can be established with a host
+computer, the LED will blink slowly to indicate that the firmware is operational.  If this LED does not
+come on when power is applied, or stays on solid after about 30 seconds, there is an initialization error.
 
 ## Build/Debug Instructions
 In VSC, click Run | Start Debugging.  The code will be built for debug and you should see the debugger
@@ -139,7 +138,7 @@ To program release firmware in VSC, click the -> in the blue bottom line of VSC.
 Firmware is prebuilt in GitHub and located at:
     bentprong/ocp_ttf_dsff/.pio/build/samd21g18a/firmware.bin
 
-    https://github.com/bentprong/ocp_ttf/tree/main/.pio/build/samd21g18a
+    https://github.com/bentprong/ocp_ttf_dsff/tree/main/.pio/build/samd21j18a
 
 Use any flash utility such as Microchip Studio to erase and flash this .bin file into the TTF board.
 
@@ -153,7 +152,7 @@ such as Microchip Studio.
 
 To build release firmware, in VSC, click the checkmark in the blue line at the bottom.  If no problems
 are reported (there should be none), the executable is located in the local directory here:
-    <home>/Projects/ocp-ttf_dsff/.pio/build/samd21g18a/firmware.bin
+    <home>/Projects/ocp-ttf_dsff/.pio/build/samd21j18a/firmware.bin
 
 Note that in this same location is also the firmware.elf file which is the debug version of firmware.
 
@@ -188,18 +187,20 @@ for the serial terminal on TTF.   There is often an Intel(R) Active Management T
 port already showing in DM that is NOT the COM port for TTF.
 
 Once you see the COM port in DM, open TeraTerm, then start a new serial connection on the new COM port. 
-You should see the TTF welcome message and TTF prompt dsff> in the TeraTerm window.  
+You should see the TTF welcome message and TTF prompt dsff> in the TeraTerm window.  Use baud rate
+of 115200 and defaults for the other options.
 
 VERY IMPORTANT NOTES:
 1. If the board is powered down, you must close TeraTerm. After the board is powered back up, 
 and the COM port is shown in DM, re-open TeraTerm and start a new connection.  It may also be 
-necessary to unplug the board from USB while it is powered down, then re-plug the board.
+necessary to unplug the board from USB while it is powered down, then re-plug the board.  This is a
+known issue with Windows.
 
 2. The reset button on TTF will not reliably re-establish a serial connection.
 
-If in doubt about the serial
-connection, press the ENTER key a few times in TeraTerm.  That should display the prompt.  If the
-prompt doesn't appear, close TeraTerm, power cycle TTF, then open TeraTerm and try again.
+If in doubt about the serial connection, press the ENTER key a few times in TeraTerm.  That 
+should display the prompt.  If the prompt doesn't appear, close TeraTerm, power cycle TTF, 
+then open TeraTerm and try again.
 
 ### Mac
 Get a listing of TTYs like this:
@@ -207,7 +208,7 @@ Get a listing of TTYs like this:
     crw-rw-rw-  1 root  wheel    9,   2 Jan 17 14:02 /dev/tty.usbmodem146201 
 
 Enter "screen /dev/tty.usbmodem146201 115200" (or whatever the output of the ls command indicates)
-and you should see the TTF welcome message and TTF prompt dsff> in the terminal window.  While the
+and you should see the DSFF welcome message and DSFF prompt dsff> in the terminal window.  While the
 baud rate of 115200 doesn't apply to serial over USB, it is required by the screen command.
 
 ### Linux (eg Ubuntu)
