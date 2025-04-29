@@ -1,6 +1,8 @@
 #include <Arduino.h>
 #include "main.hpp"
 
+extern uint8_t          currentSlot;
+
 uint32_t                sampleRate = 4096;              // Mhz = this % 2
 
 volatile uint32_t       scanClockPulseCounter;
@@ -19,18 +21,32 @@ static uint8_t          scanClockState = 1;
   */
 void timers_scanChainCapture(void)
 {
+    uint8_t     scanClkPin;
+    uint8_t     scanLoadPin;
+
+    if ( currentSlot == 1 )
+    {
+      scanClkPin = OCP_SCAN_CLK;
+      scanLoadPin = OCP_SCAN_LD_N;
+    }
+    else
+    {
+      scanClkPin = SCAN_CLK_OCP_2;
+      scanLoadPin = SCAN_LD_OCP2_N;
+    }
+
     // initialize vars used by timer handler
     scanClockPulseCounter = 0;
     scanShiftRegister_0 = 0;
     shift = 31;
 
     // SCAN_CLK high
-    digitalWrite(OCP_SCAN_CLK, scanClockState);
+    digitalWrite(scanClkPin, scanClockState);
 
     // SCAN_LD_N low briefly
-    digitalWrite(OCP_SCAN_LD_N, 0);
+    digitalWrite(scanLoadPin, 0);
     delayMicroseconds(200);
-    digitalWrite(OCP_SCAN_LD_N, 1);
+    digitalWrite(scanLoadPin, 1);
 
     // start capture (when CLK falls)
     enableScanClk = true;
@@ -52,21 +68,35 @@ void timers_scanChainCapture(void)
   */
 void TC5_Handler(void) 
 {
-    if ( enableScanClk )
+  uint8_t     scanClkPin;
+  uint8_t     scanDataInPin;
+
+  if ( currentSlot == 1 )
+  {
+    scanClkPin = OCP_SCAN_CLK;
+    scanDataInPin = OCP_SCAN_DATA_IN;
+  }
+  else
+  {
+    scanClkPin = SCAN_CLK_OCP_2;
+    scanDataInPin = SCAN_IN_OCP_2;
+  }
+
+  if ( enableScanClk )
     {      
         if ( scanClockState == 1 )
         {
             // latch bit on falling edge of clock + 10 usec Figure 97
             scanClockState = 0;
-            digitalWrite(OCP_SCAN_CLK, scanClockState);
+            digitalWrite(scanClkPin, scanClockState);
             delayMicroseconds(10);
-            scanShiftRegister_0 |= (digitalRead(OCP_SCAN_DATA_IN) << shift--);
+            scanShiftRegister_0 |= (digitalRead(scanDataInPin) << shift--);
         }
         else
         {
             scanClockState = 1;
             scanClockPulseCounter++;
-            digitalWrite(OCP_SCAN_CLK, scanClockState);
+            digitalWrite(scanClkPin, scanClockState);
         }
     }
 

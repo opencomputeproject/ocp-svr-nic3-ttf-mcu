@@ -42,6 +42,7 @@ int pwrCmd(int arg);
 int versCmd(int arg);
 int scanCmd(int arg);
 int i2cCmd(int arg);
+int slotCmd(int arg);
 
 // CLI command table
 // CLI_COMMAND_CNT is defined in cli.hpp needs to be updated if commands change
@@ -57,9 +58,10 @@ cli_entry     cmdTable[CLI_COMMAND_CNT] = {
     {"read",     readCmd,   1, "Read input pin (Arduino numbering).",            "'read <pin_number>'"},
     {"set",       setCmd,  -1, "Set FLASH parameter to a value.",                "'set <param> <value>' sets value; or 'set' with no args for help."},
     {"scan",     scanCmd,   0, "Scan chain query of NIC 3.0 card.",              " "},
+    {"slot",     slotCmd,  -1, "Show or select NIC card slot",                   "no arg = show current slot; 'slot [1-2]' selects slot 1 or 2"},
     {"status", statusCmd,   0, "Displays status of I/O pins etc.",               " "},
     {"vers",     versCmd,   0, "Shows firmware version information.",            " "},
-    {"write",   writeCmd,   2, "Write output pin (Arduino numbering).",          "'write <pin_number> <0|1>'"},
+    {"write",   writeCmd,   2, "Write output pin (Arduino numbering).",          "'write <pin_number> [0-1]'"},
     {"xdebug",     debug,  -1, "Debug functions mostly for developer use.",      "Enter 'xdebug' with no arguments for more info."},
     {"help",        help,   0, "NOTE: THIS DOES NOT DISPLAY ON PURPOSE",         " "},    
 };

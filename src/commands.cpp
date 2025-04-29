@@ -95,13 +95,22 @@ void debug_scan(void);
   {       NIC_PWR_GOOD_OCP1, INPUT,          ACT_HI, "NIC_PWR_GOOD_OCP1"},
   {       NIC_PWR_GOOD_OCP2, INPUT,          ACT_HI, "NIC_PWR_GOOD_OCP2"},
 
-// scan chain pins, not really useful in display, but easiest way to configure is this
-// NOTE: They will NOT be displayed per filter in pinsCmd()
+// scan chain pins, not really useful in display, but easiest way to configure is here
+// NOTE: They will NOT be displayed per filter in pinsCmd() that avoids "SCAN_" signal names
+
+    // slot 1
     {           OCP_SCAN_LD_N, OUTPUT,         ACT_LO, "SCAN_LD_N"},
     {        OCP_SCAN_DATA_IN, INPUT,          ACT_HI, "SCAN_DATA_IN"},      // "in" from NIC 3.0 card (baseboard perspective)
 
     {            OCP_SCAN_CLK, OUTPUT,         ACT_LO, "SCAN_CLK"},
     {       OCP_SCAN_DATA_OUT, OUTPUT,         ACT_HI, "SCAN_DATA_OUT"},     // "out" to NIC 3.0 card
+
+    // slot 2
+    {           OCP_SCAN_LD_N, OUTPUT,         ACT_LO, "SCAN_LD_N"},
+    {           SCAN_IN_OCP_2, INPUT,          ACT_HI, "SCAN_IN_OCP_2"},      // "in" from NIC 3.0 card (baseboard perspective)
+
+    {          SCAN_CLK_OCP_2, OUTPUT,         ACT_LO, "SCAN_CLK_OCP_2"},
+    {           SCAN_OUT_OCP2, OUTPUT,         ACT_HI, "SCAN_OUT_OCP2"},     // "out" to NIC 3.0 card
 };
 
 uint16_t      static_pin_count = sizeof(staticPins) / sizeof(pin_mgt_t);
@@ -731,9 +740,15 @@ int pwrCmd(int argCnt)
 {
     int             rc = 0;
     bool            isPowered = false;
-    uint8_t         mainPin = readPin(MAIN_PWR_EN);
-    uint8_t         auxPin = readPin(AUX_PWR_EN);
-    uint8_t         pwrGoodPin = readPin(NIC_PWR_GOOD_OCP1);
+    uint8_t         mainPin;
+    uint8_t         auxPin;
+    uint8_t         pwrGoodPin;
+    uint8_t         mainPinValue;
+    uint8_t         auxPinValue;
+    uint8_t         pwrGoodPinValue;
+    char            *pwrPinString;
+    char            *mainPinString;
+    char            *auxPinString;
 
     if ( argCnt == 0 )
     {
@@ -748,8 +763,33 @@ int pwrCmd(int argCnt)
         return(1);
     }
 
+    // configure pins to use based on slot selected
+    // NOTE: invalid slot cannot be selected in CLI
+    if ( currentSlot == 1 )
+    {
+        mainPin = MAIN_PWR_EN;
+        auxPin = AUX_PWR_EN;
+        pwrGoodPin = NIC_PWR_GOOD_OCP1;
+        pwrPinString = "NIC_PWR_GOOD_OCP1";
+        mainPinString = "MAIN_PWR_EN";
+        auxPinString = "AUX_PWR_EN";
+    }
+    else
+    {
+        mainPin = MAIN_EN_OCP2;
+        auxPin = AUX_EN_OCP2;
+        pwrGoodPin = NIC_PWR_GOOD_OCP2;
+        pwrPinString = "NIC_PWR_GOOD_OCP2";
+        mainPinString = "MAIN_EN_OCP2";
+        auxPinString = "AUX_EN_OCP2";
+    }
+
+    mainPinValue = readPin(mainPin);
+    auxPinValue = readPin(auxPin);
+    pwrGoodPinValue = readPin(pwrGoodPin);
+
     // all 3 conditions must be met for NIC card to be considered powered up
-    if (  mainPin == 1 &&  auxPin == 1 && pwrGoodPin == 1 )
+    if (  mainPinValue == 1 &&  auxPinValue == 1 && pwrGoodPinValue == 1 )
         isPowered = true;
 
     if ( argCnt == 1 )
@@ -780,21 +820,22 @@ int pwrCmd(int argCnt)
         {
             if ( isPowered == false )
             {
-                sprintf(outBfr, "Starting NIC slot 1 power up sequence, delay = %d msec", EEPROMData.pwr_seq_delay_msec);
+                sprintf(outBfr, "Starting NIC slot %u power up sequence, delay = %d msec", currentSlot, EEPROMData.pwr_seq_delay_msec);
                 SHOW();
 
                 // sequence card power: AUX then delay then MAIN
-                writePin(AUX_PWR_EN, 1);
+                writePin(auxPin, 1);
                 delay(EEPROMData.pwr_seq_delay_msec);
-                writePin(MAIN_PWR_EN, 1);
+                writePin(mainPin, 1);
 
                 // NIC card takes a bit of time to power up
                 delay(50);
-                if ( readPin(NIC_PWR_GOOD_OCP1) )
+                if ( readPin(pwrGoodPin) )
                     terminalOut((char *) "Power up sequence complete");
                 else
                 {
-                    terminalOut((char *) "Power up sequence failed; NIC_PWR_GOOD = 0");
+                    sprintf(outBfr, "Power up sequence failed; %s = 0", pwrPinString);
+                    SHOW();
                     return(1);
                 }
 
@@ -812,29 +853,33 @@ int pwrCmd(int argCnt)
         }
         else if ( strcmp(tokens[2], "main") == 0 )
         {
-            if ( mainPin == 1 )
+            if ( mainPinValue == 1 )
             {
-                terminalOut((char *) "MAIN_EN is already 1");
+                sprintf(outBfr, "%s is already 1", mainPinString);
+                SHOW();
                 return(0);
             }
             else
             {
-                writePin(MAIN_PWR_EN, 1);
-                terminalOut((char *) "Set MAIN_EN to 1");
+                writePin(mainPin, 1);
+                sprintf(outBfr, "Set %s to 1", mainPinString);
+                SHOW();
                 return(0);
             }
         }
         else if ( strcmp(tokens[2], "aux") == 0 )
         {
-            if ( auxPin == 1 )
+            if ( auxPinValue == 1 )
             {
-                terminalOut((char *) "AUX_EN is already 1");
+                sprintf(outBfr, "%s is already 1", auxPinString);
+                SHOW();
                 return(0);
             }
             else
             {
-                writePin(AUX_PWR_EN, 1);
-                terminalOut((char *) "Set AUX_EN to 1");
+                writePin(auxPin, 1);
+                sprintf(outBfr, "Set %s to 1", auxPinString);
+                SHOW();
                 return(0);
             }
         }
@@ -851,12 +896,12 @@ int pwrCmd(int argCnt)
         {
             if ( isPowered == true )
             {
-                writePin(MAIN_PWR_EN, 0);
-                writePin(AUX_PWR_EN, 0);
+                writePin(mainPin, 0);
+                writePin(auxPin, 0);
                 delay(100);
 
                 // all 3 pins should go to zer0 when card is powered down
-                if ( readPin(NIC_PWR_GOOD_OCP1) == 0 && readPin(AUX_PWR_EN) == 0 && readPin(MAIN_PWR_EN) == 0 )
+                if ( readPin(pwrGoodPin) == 0 && readPin(auxPin) == 0 && readPin(mainPin) == 0 )
                     terminalOut((char *) "Power down sequence complete");
                 else
                     terminalOut((char *) "Power down failed; use 'pins' command to view pin states");
@@ -868,29 +913,33 @@ int pwrCmd(int argCnt)
         }
         else if ( strcmp(tokens[2], "main") == 0 )
         {
-            if ( mainPin == 0 )
+            if ( mainPinValue == 0 )
             {
-                terminalOut((char *) "MAIN_PWR_EN is already 0");
+                sprintf(outBfr, "%s is already 0", mainPinString);
+                SHOW();
                 return(0);
             }
             else
             {
-                writePin(MAIN_PWR_EN, 0);
-                terminalOut((char *) "Set MAIN_PWR_EN to 0");
+                writePin(mainPin, 0);
+                sprintf(outBfr, "Set %s to 0", mainPinString);
+                SHOW();
                 return(0);
             }
         }
         else if ( strcmp(tokens[2], "aux") == 0 )
         {
-            if ( auxPin == 0 )
+            if ( auxPinValue == 0 )
             {
-                terminalOut((char *) "AUX_PWR_EN is already 0");
+                sprintf(outBfr, "%s is already 0"), auxPinString;
+                SHOW();
                 return(0);
             }
             else
             {
-                writePin(AUX_PWR_EN, 0);
-                terminalOut((char *) "Set AUX_PWR_EN to 0");
+                writePin(auxPin, 0);
+                sprintf(outBfr, "Set %s to 0", auxPinString);
+                SHOW();
                 return(0);
             }
         }
@@ -919,17 +968,31 @@ int pwrCmd(int argCnt)
 int versCmd(int arg)
 {
     sprintf(outBfr, "Firmware version %s built on %s at %s", VERSION_ID, BUILD_DATE, BUILD_TIME);
-    terminalOut(outBfr);
+    SHOW();
     return(0);
 }
 
 void i2cHelp(void)
 {
-    terminalOut((char *) "I2C bus numbering per PCA9546: 0=OCP slot 1, 1=OCP slot 2");
-    sprintf(outBfr, "'i2c sel N' selects I2C bus N from PCA9546; N=0..%u", MAX_I2C_BUS_NUM);
-    terminalOut(outBfr);
+    terminalOut((char *) "I2C bus numbering per PCA9546 pinout: 0=OCP slot 1, 1=OCP slot 2");
+    sprintf(outBfr, "'i2c sel [0-%u]' selects I2C bus from PCA9546", MAX_I2C_BUS_NUM);
+    SHOW();
     sprintf(outBfr, "'i2c scan' scans the selected I2C bus, currently %u (OCP slot %u)", currentI2C_Bus, currentSlot);
-    terminalOut(outBfr);
+    SHOW();
+}
+
+void selI2CBus(void)
+{
+    sprintf(outBfr, "Initializing PCA9546 for channel %u", currentI2C_Bus);
+    SHOW();
+    SerialUSB.flush();
+
+    Wire.beginTransmission(PCA9546_ADDR);
+    Wire.write(currentI2C_Bus + 1);              // bus channels are ordinal 1=bus 1, etc.             
+    Wire.endTransmission();
+    delay(500);
+    sprintf(outBfr, "  PCA9546 initialized for channel %u", currentI2C_Bus);
+    SHOW();
 }
 
 /**
@@ -955,7 +1018,7 @@ int i2cCmd(int argCnt)
     {
         if ( argCnt != 2 )
         {
-            terminalOut((char *) "Not enough arguments for 'sel' command");
+            terminalOut((char *) "Not enough arguments for 'sel' sub-command");
             i2cHelp();
             return(1);
         }
@@ -964,22 +1027,13 @@ int i2cCmd(int argCnt)
         if ( chSel < 0 || chSel > MAX_I2C_BUS_NUM )
         {
             sprintf(outBfr, "Invalid channel '%u'", chSel);
-            terminalOut(outBfr);
+            SHOW();
             i2cHelp();
             return(1);
         }
 
         currentI2C_Bus = chSel;
-        sprintf(outBfr, "Initializing PCA9546 for channel %u", currentI2C_Bus);
-        terminalOut(outBfr);
-        SerialUSB.flush();
-
-        Wire.beginTransmission(PCA9546_ADDR);
-        Wire.write(chSel + 1);              // bus channels are ordinal 1=bus 1, etc.             
-        Wire.endTransmission();
-        delay(500);
-        sprintf(outBfr, "  PCA9546 initialized for channel %u", currentI2C_Bus);
-        terminalOut(outBfr);
+        selI2CBus();
         return(0);
     }
 
@@ -1027,7 +1081,7 @@ bool isCardPresent(uint8_t slot)
 
     // TODO state the rule here to determine if card is present
     // ie if present is 3 is that correct?  Or is it really
-    // just 0xF
+    // just 0xF for not present?
     if ( present == 0xF )
         return(false);
     
@@ -1050,8 +1104,60 @@ int scanCmd(int argCnt)
     else
     {
         sprintf(outBfr, "NIC card not present in selected slot %u; cannot query scan chain", currentSlot);
-        terminalOut(outBfr);
+        SHOW();
     }
 
     return(0);
+}
+
+/**
+  * @name   slotCmd
+  * @brief  show or select NIC card slot
+  * @param  argCnt  1 if selecting card
+  * @retval int 0=OK, 1=error
+  */
+int slotCmd(int argCnt)
+{
+    int             temp;
+
+    if ( argCnt == 0 )
+    {
+        sprintf(outBfr, "Current slot selected is %u", currentSlot);
+        SHOW();
+        terminalOut((char *) "  Use 'slot [1-2]' command to select a NIC card slot 1 or 2");
+        return(0);
+    }
+
+    if ( argCnt != 1 )
+    {
+        sprintf(outBfr, "Invalid argument count, 'slot [1-2]' with one arg is correct format");
+        SHOW();
+        return(1);
+    }
+
+    // convert and validate the slot number
+    temp = atoi(tokens[1]);
+    if ( temp == 1 || temp == 2 )
+    {
+        // require that a card be present in a slot in order to switch to that slot
+        if ( isCardPresent(temp) == false )
+        {
+            sprintf(outBfr, "No card present in slot %u, cannot switch to that slot", temp);
+            SHOW();
+            return(1);
+        }
+
+        currentSlot = (uint8_t) temp;
+
+        // for convenience, also change the I2C bus for the new slot (bus is ordinal numbered)
+        currentI2C_Bus = temp - 1;
+        selI2CBus();
+        sprintf(outBfr, "Slot changed to %u, I2C bus changed to %u", currentSlot, currentI2C_Bus);
+        SHOW();
+        return(0);
+    }
+
+    sprintf(outBfr, "Invalid slot number '%u'; use 1 or 2", temp);
+    SHOW();
+    return(1);
 }
