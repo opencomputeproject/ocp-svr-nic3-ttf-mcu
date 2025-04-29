@@ -68,9 +68,16 @@ void setup()
   Wire.setClock(100000);
   delay(1000);
 
-  // select default bus of PCA9564A for OCP1
+  // design doesn't allow only a card in slot 2 so notify user
+  if ( isCardPresent(2) == true && isCardPresent(1) == false )
+  {
+     terminalOut((char *) "Card detected in slot 2 but slot 1 is empty, this is not supported!");
+     terminalOut((char *) "  Please move the card in slot 2 to slot 1");
+  }
+
+  // select default bus of PCA9564A
   Wire.beginTransmission(PCA9546_ADDR);
-  Wire.write(currentI2C_Bus + 1);     // selected bus is ordinal, but PCA cmd is cardinal (bus 0 = 1)
+  Wire.write(currentI2C_Bus);           // selected bus is ordinal, but PCA cmd is cardinal (bus 0 = 1)
   Wire.endTransmission();
 
 } // setup()

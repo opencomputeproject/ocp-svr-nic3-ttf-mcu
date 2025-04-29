@@ -746,9 +746,9 @@ int pwrCmd(int argCnt)
     uint8_t         mainPinValue;
     uint8_t         auxPinValue;
     uint8_t         pwrGoodPinValue;
-    char            *pwrPinString;
-    char            *mainPinString;
-    char            *auxPinString;
+    const char      *pwrPinString;
+    const char      *mainPinString;
+    const char      *auxPinString;
 
     if ( argCnt == 0 )
     {
@@ -796,7 +796,7 @@ int pwrCmd(int argCnt)
     {
         if ( strcmp(tokens[1], "status") == 0 )
         {
-            sprintf(outBfr, "Status: NIC card is powered %s", (isPowered) ? "up" : "down");
+            sprintf(outBfr, "Status: card in slot %u is powered %s", currentSlot, (isPowered) ? "up" : "down");
             SHOW();
             return(rc);
         }
@@ -931,7 +931,7 @@ int pwrCmd(int argCnt)
         {
             if ( auxPinValue == 0 )
             {
-                sprintf(outBfr, "%s is already 0"), auxPinString;
+                sprintf(outBfr, "%s is already 0", auxPinString);
                 SHOW();
                 return(0);
             }
