@@ -355,18 +355,18 @@ int pinCmd(int arg)
     // at least one card is present
     terminalOut((char *) " ");
     if ( present_1 == false )
-        terminalOut("Card in slot 1 not present, card signals may be invalid");
+        terminalOut((char *) "Card in slot 1 not present, card signals may be invalid");
     else if ( powered_1 == false )
-        terminalOut("Card in slot 1 not powered, some signals may be invalid");
+        terminalOut((char *) "Card in slot 1 not powered, some signals may be invalid");
     else
-        terminalOut("Card in slot 1 present and powered");
+        terminalOut((char *) "Card in slot 1 present and powered");
 
     if ( present_2 == false )
-        terminalOut("Card in slot 2 not present, card signals may be invalid");
+        terminalOut((char *) "Card in slot 2 not present, card signals may be invalid");
     else if ( powered_2 == false )
-        terminalOut("Card in slot 2 not powered, some signals may be invalid");
+        terminalOut((char *) "Card in slot 2 not powered, some signals may be invalid");
     else
-        terminalOut("Card in slot 2 present and powered");
+        terminalOut((char *) "Card in slot 2 present and powered");
 
 
     terminalOut((char *) " ");
@@ -750,6 +750,13 @@ static void pwrCmdHelp(void)
     terminalOut((char *) "  card = AUX_EN=1 then pdelay msecs then MAIN_EN=1; see 'set' command for pdelay");
 }
 
+/**
+  * @name   isCardPowered
+  * @brief  determine if card in slot is powered up
+  * @param  slot 1 or 2
+  * @retval true if the power good signal is true for that slot
+  * @note   while the logic of this function is similar to code in pwrCmd() it has a different context
+  */
 bool isCardPowered(uint8_t slot)
 {
     bool            isPowered = false;
@@ -795,6 +802,8 @@ bool isCardPowered(uint8_t slot)
   * @retval 1   error
   * @note   Delay is changed with 'set pdelay <msec>'
   * @note   power <up|down|status> <main|aux|board> status has no 2nd arg
+  * @note   the logic of selecting slot-specific pins cannot be done in isCardPowered()
+  *         because the pin numbers and pin values are needed in the power up/down logic
   */
 int pwrCmd(int argCnt)
 {
@@ -1042,6 +1051,14 @@ void i2cHelp(void)
     SHOW();
 }
 
+/**
+  * @name   selI2CBus
+  * @brief  Select an I2C bus via PCA9546 
+  * @param  None
+  * @retval None
+  * @note   uses I2C bus number in global currentI2C_Bus 
+  * @warning not to be confused with MCU I2C channels on SERCOMs
+  */
 void selI2CBus(void)
 {
     sprintf(outBfr, "Initializing PCA9546 for channel %u", currentI2C_Bus);
@@ -1115,11 +1132,11 @@ int i2cCmd(int argCnt)
 } // i2CCmd()
 
 /**
- * 
   * @name   isCardPresent
   * @brief  Determine if NIC card is present in a slot
-  * @param  slot    0=slot 1, 1=slot 2
+  * @param  slot    slot number 1 or 2
   * @retval true if card present, else false
+  * @warning assumes slot arg has been validated!
   */
 bool isCardPresent(uint8_t slot)
 {
@@ -1140,9 +1157,8 @@ bool isCardPresent(uint8_t slot)
         present |= (readPin(PRSNTB3_OCP2_N) << 3);
     }    
 
-    // TODO state the rule here to determine if card is present
-    // ie if present is 3 is that correct?  Or is it really
-    // just 0xF for not present?
+    // if all pins are 1 no card is present because all cards
+    // ground at least one pin when inserted into a slot
     if ( present == 0xF )
         return(false);
     
@@ -1216,7 +1232,7 @@ int slotCmd(int argCnt)
         selI2CBus();
         sprintf(outBfr, "Slot changed to %u, I2C bus changed to %u", currentSlot, currentI2C_Bus);
         SHOW();
-        delay(500);
+        debug_scan();
         return(0);
     }
 

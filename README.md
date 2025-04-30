@@ -54,10 +54,47 @@ In this document, <ENTER> means press the keyboard Enter key.
 ## Getting Started
 Follow the Wiring and Terminal Instructions below to get started using the TTF board.
 
-The board firmware prompt is "dsff>" and when you see that, you can enter "help<ENTER>" for help on the
-available commands.   The help info is the only documentation provided for board use.
+The board firmware prompt is "dsff[n]>" (n=current slot 1 or 2 selected) and when you see 
+that, you can enter "help<ENTER>" for help on the available commands. 
+The help info, and the Usage section below, is the only documentation provided for board use.
 
 The purpose of the board is to provide support for thermal testing of NIC 3.0 cards.  
+
+## Usage
+Be sure to wire up TTF to a host computer per the instructions in this file.
+
+The expected workflow follows:
+
+1. With TTF powered down, insert 1 or 2 NIC 3.0 cards into the slots in TTF.   It is not supported to insert
+a card in slot 2 but not in slot 1.   While the cards themselves are hot-swappable, hot swapping is not
+supported in the TTF firmware and will not work as one might expect. Do not do it!
+
+2. Power up the card.  Wait for the heartbeat LED to transition from solid on to slow blink.
+
+3. Connect via serial cable.   If you don't see the expected prompt, press ENTER several times to get the prompt.
+   You should see 'OCP NIC 3.0 DSFF Thermal Test Fixture V1.0.6 Board Rev X02' plus other information before the
+   prompt.   Note that 'V1.0.6' and 'Board Rev X02' will differ on your system. 
+
+4. The default slot is always slot 1.  This is shown in the prompt 'dsff[1]>'.  Use the 'slot [1-2]' command
+   to change slots.  Most commands work on the current slot so it is important to select the proper slot.
+
+5. For each slot, the following is recommended:
+
+a. 'i2c scan' will show the I2C devices on the current slot's I2C bus.   I2C busses are ordinally numbered, so
+   for slot 1 the bus is 0.  You should see the FRU EEPROM and the PCA9546 devices, plus on some cards, other
+   devices.  If you switch slots with the slot command, the I2C scan is done automatically for you.
+
+b. 'eeprom show' will display the selected contents of the FRU EEPROM.  Verify that information.
+
+c. 'power up card' will power up the card completely (AUX and MAIN).   Use the help feature for other options.
+
+d. Verify signals in the 'pins' command output.  You can read and write pins using pin number in this output.
+   You cannot write to an input pin.  Use the help feature for details on the read and write commands.
+
+At any time you can enter 'vers' to get the firmware version.  Be sure you have the latest version in GitHub.
+
+The 'status' command starts a realtime updated display.  That screen is only partially implemented as of the
+initial release of DSFF firmware.  Use at your own risk.
 
 ## Development Environment Setup
 This varies slightly between platforms including Mac, Linux and Windows.  This is NOT needed if you only want to
@@ -106,23 +143,31 @@ copy files into the Arduino Framework path has been resolved.
 
 ## Wiring Instructions
 1. Connect TTF board to ATMEL-ICE and connect ATMEL-ICE to computer
-2. Connect TTF board USB-C port to computer USB C port using a DATA CABLE (not a charging only cable).
+
+2. Connect TTF board USB-C port to computer USB C port using a DATA CABLE (not a charging only cable). Refrain
+   from using USB-A to USB-C cables as they have been problematic on older Windows machines.
+
 3. Windows only: If not already installed, install a terminal emulator program such as TeraTerm. You 
 may also need to install a USB Serial Driver.
  
-LED BEHAVIOR: Once the TTF board has been powered up, there will be 3 LEDs that are on solid: one
-for 3.3V and one for 12V.  These 2 LEDs are near the Power connector.  If either is off, a hardware issue
-exists in one or both power supplies.  These 2 LEDs should always be on.  The other LED that should be
-on is near the 3.3V regulator and labeled 3V3AUX3.
+### LED Behavior
+
+Once the TTF board has been powered up, there will be 4 LEDs that are on solid: one
+for 3.3V and one for 12V which are near the Power connector.  If either is off, a hardware issue
+exists in one or both power supplies.  The other LED that should be on is near the 3.3V 
+regulator and labeled 3V3AUX3.  Finally, the heartbeat LED will go on solid when the
+firmware takes the MCU out of reset and starts initialization.
+
+Once initialization is complete and a serial connection can be established with a host computer, the heartbeat
+LED will blink slowly to indicate that the firmware is operational.  If this LED does not
+come on when power is applied, or stays on solid after about 30 seconds, there is an initialization error.
+If the board is in a reset loop, the heartbeat LED will flash quickly.  This is an indication of a serious
+hardware or firmware issue and can only be resolved by erasing the FLASH and programming a known good
+version of firmware.
 
 Other LEDs may be lit if a NIC 3.0 board is inserted into a slot and the power is good to that board. 
 Neither NIC 3.0 board is powered up when the TTF board is powered up.  
 Use the 'power' command to power up the NIC 3.0 board.
-
-A heartbeat LED is also present.  When the board is powered up, this
-LED will be on solid.  Once initialization is complete and a serial connection can be established with a host
-computer, the LED will blink slowly to indicate that the firmware is operational.  If this LED does not
-come on when power is applied, or stays on solid after about 30 seconds, there is an initialization error.
 
 ## Build/Debug Instructions
 In VSC, click Run | Start Debugging.  The code will be built for debug and you should see the debugger
@@ -130,6 +175,18 @@ stop in main() at the init() call.   Click the blue |> icon in the debugger cont
 
 NOTE: Sometimes when using the debugger, the serial over USB does not immediately connect.  See 
 Terminal Instructions below for more info.
+
+### Expected build warnings
+
+There should only be 3 warnings and no errors when building for debug or release.   The expected warnings
+are:
+
+src/USBCore.cpp:32:2: warning: #warning Using expected USBCore.cpp with OCP modifications [-Wcpp]
+src/variant.cpp:14:2: warning: #warning You should see this message if you are using the correct variants.cpp file for DSFF [-Wcpp]
+   NOTE: The first 2 warnings are intentional to ensure that the proper source files (local) are being compiled.
+
+/Users/rlewis/.platformio/packages/framework-arduino-samd/cores/arduino/wiring_analog.c: In function 'analogRead':
+   NOTE: The warning in wiring_analog.c is a library issue and won't be fixed.  It's harmless.
 
 ## Firmware Upload
 To program release firmware in VSC, click the -> in the blue bottom line of VSC.  Requires ATMEL-ICE.
@@ -155,6 +212,8 @@ are reported (there should be none), the executable is located in the local dire
     <home>/Projects/ocp-ttf_dsff/.pio/build/samd21j18a/firmware.bin
 
 Note that in this same location is also the firmware.elf file which is the debug version of firmware.
+
+See notes above about expected compiler warnings!
 
 ## Microchip Studio
 1. Open Studio then select Tools | Device Programming.
@@ -187,16 +246,17 @@ for the serial terminal on TTF.   There is often an Intel(R) Active Management T
 port already showing in DM that is NOT the COM port for TTF.
 
 Once you see the COM port in DM, open TeraTerm, then start a new serial connection on the new COM port. 
-You should see the TTF welcome message and TTF prompt dsff> in the TeraTerm window.  Use baud rate
-of 115200 and defaults for the other options.
+You should see the TTF welcome message and TTF prompt dsff[n]> in the TeraTerm window.  Use baud rate
+of 115200 and defaults for the other options. Note: 'n' is the slot number selected.
 
-VERY IMPORTANT NOTES:
+#### VERY IMPORTANT NOTES About TeraTerm and Windows
+
 1. If the board is powered down, you must close TeraTerm. After the board is powered back up, 
 and the COM port is shown in DM, re-open TeraTerm and start a new connection.  It may also be 
 necessary to unplug the board from USB while it is powered down, then re-plug the board.  This is a
 known issue with Windows.
 
-2. The reset button on TTF will not reliably re-establish a serial connection.
+2. The reset button on TTF will NOT re-establish a serial connection.
 
 If in doubt about the serial connection, press the ENTER key a few times in TeraTerm.  That 
 should display the prompt.  If the prompt doesn't appear, close TeraTerm, power cycle TTF, 
@@ -208,7 +268,7 @@ Get a listing of TTYs like this:
     crw-rw-rw-  1 root  wheel    9,   2 Jan 17 14:02 /dev/tty.usbmodem146201 
 
 Enter "screen /dev/tty.usbmodem146201 115200" (or whatever the output of the ls command indicates)
-and you should see the DSFF welcome message and DSFF prompt dsff> in the terminal window.  While the
+and you should see the DSFF welcome message and DSFF prompt dsff[n]> in the terminal window.  While the
 baud rate of 115200 doesn't apply to serial over USB, it is required by the screen command.
 
 ### Linux (eg Ubuntu)

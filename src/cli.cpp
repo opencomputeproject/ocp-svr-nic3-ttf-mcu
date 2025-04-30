@@ -54,17 +54,18 @@ int slotCmd(int arg);
 // NOTE: These are in alphabetical order for presentation (except help) FYI...
 cli_entry     cmdTable[CLI_COMMAND_CNT] = {
     {"eeprom", eepromCmd,  -1, "'eeprom show' displays FRU EEPROM info areas.",  "'eeprom dump <addr> <length>' dumps <length> bytes @ <addr>"},
-    {"i2c",       i2cCmd,  -1, "'i2c sel N' selects I2C bus #N",                 "'i2c scan' scans selected I2C bus"},
+    {"i2c",       i2cCmd,  -1, "'i2c sel [0-1]' selects I2C bus",                 "'i2c scan' scans selected I2C bus"},
     {"pins",      pinCmd,   0, "Displays pin names and numbers.",                "TTF uses Arduino-style pin numbering shown in this display."},
-    {"power",     pwrCmd,  -1, "Control power to NIC 3.0 card.",                 "'power <up|down> <main|aux|card>' or 'power status' "},
+    {"power",     pwrCmd,  -1, "Control power to selected NIC 3.0 card.",        "'power <up|down> <main|aux|card>' or 'power status' "},
     {"read",     readCmd,   1, "Read input pin (Arduino numbering).",            "'read <pin_number>'"},
     {"set",       setCmd,  -1, "Set FLASH parameter to a value.",                "'set <param> <value>' sets value; or 'set' with no args for help."},
-    {"scan",     scanCmd,   0, "Scan chain query of NIC 3.0 card.",              " "},
+    {"scan",     scanCmd,   0, "Scan chain query of selected NIC 3.0 card.",     " "},
     {"slot",     slotCmd,  -1, "Show or select NIC card slot",                   "no arg = show current slot; 'slot [1-2]' selects slot 1 or 2"},
-    {"status", statusCmd,   0, "Displays status of I/O pins etc.",               " "},
+    {"status", statusCmd,   0, "Displays status of I/O pins etc.",               "This feature is currently in development."},
     {"vers",     versCmd,   0, "Shows firmware version information.",            " "},
     {"write",   writeCmd,   2, "Write output pin (Arduino numbering).",          "'write <pin_number> [0-1]'"},
     {"xdebug",     debug,  -1, "Debug functions mostly for developer use.",      "Enter 'xdebug' with no arguments for more info."},
+    
     {"help",        help,   0, "NOTE: THIS DOES NOT DISPLAY ON PURPOSE",         " "},    
 };
 

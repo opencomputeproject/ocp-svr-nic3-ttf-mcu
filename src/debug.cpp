@@ -78,7 +78,7 @@ void debug_scan(void)
   byte        count = 0;
   int         scanCount = 0;
   uint32_t    startTime = millis();
-  const char  *s = "unknown" ;
+  const char  *s;
 
   sprintf(outBfr, "Scanning I2C bus # %u for slot %u", currentI2C_Bus, currentSlot);
   terminalOut(outBfr);
@@ -87,19 +87,18 @@ void debug_scan(void)
 
   for (byte i = 8; i < 128; i++)
   {
+    s = "Unknown device";
     scanCount++;
     Wire.beginTransmission(i);
     if (Wire.endTransmission() == 0)
     {
-      if ( i == 0x40 )
-        s = "U2 INA219";
-      else if ( i == 0x41 )
-        s = "U3 INA219";
-      else if ( i == PCA9546_ADDR )
+      if ( i == PCA9546_ADDR )
+      {
         s = "PCA9546";
+      }
       else
       {
-        s = "Unknown device";
+        // check the known EEPROM addresses (they are based on slot)
         for ( int j = 0; j < eepromAddrCount; j++ )
         {
             if ( eepromAddresses[j] == i )
@@ -111,7 +110,7 @@ void debug_scan(void)
       }
 
       sprintf(outBfr, "Found device at address %d (0x%2X) %s ", i, i, s);
-      terminalOut(outBfr);
+      SHOW();
       count++;
  
     } 
