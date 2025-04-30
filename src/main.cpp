@@ -27,6 +27,7 @@ uint8_t         boardIDpins;        // or'd BOARD_ID_bits 2..1
 uint8_t         boardIDReal;        // adjusted to align with X06 =  6, X07 = 6 etc
 uint8_t         currentI2C_Bus = 0; // currently selected I2C bus, default is 0 (slot 1) (Ordinal number to align with PCA9546 pins)
 uint8_t         currentSlot =  1;   // current NIC card slot in use, default is 1 (Cardinal numbering to align with silkscreen)
+bool            cmdInhibit = false; // set to true if not card present in slot 1 to inhibit command
 
 /**
   * @name   setup
@@ -71,8 +72,7 @@ void setup()
   // design doesn't allow only a card in slot 2 so notify user
   if ( isCardPresent(2) == true && isCardPresent(1) == false )
   {
-     terminalOut((char *) "Card detected in slot 2 but slot 1 is empty, this is not supported!");
-     terminalOut((char *) "  Please move the card in slot 2 to slot 1");
+     cmdInhibit = true;
   }
 
   // select default bus of PCA9564A

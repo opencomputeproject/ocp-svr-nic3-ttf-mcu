@@ -77,10 +77,10 @@ void debug_scan(void);
 
 // row 10
   {                 WAKE_N, INPUT,           ACT_LO, "WAKE_N"},
-  {               PWRBRK_N, INPUT,           ACT_LO, "PWRBRK_N"},
+  {          HEARTBEAT_LED, OUTPUT,          ACT_HI, "HEARTBEAT_LED"}, 
 
 // row 11
-  {          HEARTBEAT_LED, OUTPUT,          ACT_HI, "HEARTBEAT_LED"}, 
+  {               PWRBRK_N, INPUT,           ACT_LO, "PWRBRK_N"},
   {            PWRBRK_OCP2, INPUT,           ACT_LO, "PWRBRK_OCP2_N"},    
 
 // row 12
@@ -106,11 +106,11 @@ void debug_scan(void);
     {       OCP_SCAN_DATA_OUT, OUTPUT,         ACT_HI, "SCAN_DATA_OUT"},     // "out" to NIC 3.0 card
 
     // slot 2
-    {           OCP_SCAN_LD_N, OUTPUT,         ACT_LO, "SCAN_LD_N"},
-    {           SCAN_IN_OCP_2, INPUT,          ACT_HI, "SCAN_IN_OCP_2"},      // "in" from NIC 3.0 card (baseboard perspective)
+    {          SCAN_LD_OCP2_N, OUTPUT,         ACT_LO, "SCAN_LD_OCP2_N"},
+    {           SCAN_IN_OCP_2, INPUT,          ACT_HI, "SCAN_DATA_IN_OCP_2"},      // "in" from NIC 3.0 card (baseboard perspective)
 
     {          SCAN_CLK_OCP_2, OUTPUT,         ACT_LO, "SCAN_CLK_OCP_2"},
-    {           SCAN_OUT_OCP2, OUTPUT,         ACT_HI, "SCAN_OUT_OCP2"},     // "out" to NIC 3.0 card
+    {           SCAN_OUT_OCP2, OUTPUT,         ACT_HI, "SCAN_DATA_OUT_OCP2"},     // "out" to NIC 3.0 card
 };
 
 uint16_t      static_pin_count = sizeof(staticPins) / sizeof(pin_mgt_t);
@@ -340,17 +340,35 @@ int pinCmd(int arg)
 {
     int         count = static_pin_count;
     int         index = 0;
+    uint8_t     line_count = 1;
+    uint8_t     present_1 = isCardPresent(1);
+    uint8_t     present_2 = isCardPresent(2);
+    uint8_t     powered_1 = isCardPowered(1);
+    uint8_t     powered_2 = isCardPowered(2);
 
-    if ( isCardPresent(currentSlot) == false )
+    if ( present_1 == false && present_2 == false )
     {
-        sprintf(outBfr, "NIC card not present in selected slot %u; no power info available", currentSlot);
-        terminalOut(outBfr);
+        terminalOut((char *) "No card detected in either OCP slot; no pin info available");
         return(1);
     }
 
+    // at least one card is present
     terminalOut((char *) " ");
-    sprintf(outBfr, "Slot %u Configured Pins (not showing scan chain pins)", currentSlot);
-    terminalOut(outBfr);
+    if ( present_1 == false )
+        terminalOut("Card in slot 1 not present, card signals may be invalid");
+    else if ( powered_1 == false )
+        terminalOut("Card in slot 1 not powered, some signals may be invalid");
+    else
+        terminalOut("Card in slot 1 present and powered");
+
+    if ( present_2 == false )
+        terminalOut("Card in slot 2 not present, card signals may be invalid");
+    else if ( powered_2 == false )
+        terminalOut("Card in slot 2 not powered, some signals may be invalid");
+    else
+        terminalOut("Card in slot 2 present and powered");
+
+
     terminalOut((char *) " ");
 
     terminalOut((char *) " #           Pin Name   D/S              #        Pin Name      D/S ");
@@ -372,7 +390,7 @@ int pinCmd(int arg)
       {
           sprintf(outBfr, "%2d %20s %c %d ", staticPins[index].pinNo, staticPins[index].name,
                   getPinChar(index), readPin(staticPins[index].pinNo));
-          terminalOut(outBfr);
+          SHOW();
           break;
       }
       else
@@ -382,13 +400,20 @@ int pinCmd(int arg)
                   getPinChar(index), readPin(staticPins[index].pinNo),
                   staticPins[index+1].pinNo, staticPins[index+1].name, 
                   getPinChar(index+1), readPin(staticPins[index+1].pinNo));
-          terminalOut(outBfr);
+          SHOW();
           count -= 2;
           index += 2;
       }
+
+      // insert a blank line after every group of 4 to make screen easier to read
+      if ( ++line_count > 4 )
+      {
+        terminalOut((char *) " ");
+        line_count = 1;
+      }
     }
 
-    terminalOut((char *) "\r\nD/S = Direction/State; < input, > output; _N = active low");
+    terminalOut((char *) "\r\n    D/S = Direction/State; < input, > output; _N = active low");
     return(0);
 }
 
@@ -725,6 +750,41 @@ static void pwrCmdHelp(void)
     terminalOut((char *) "  card = AUX_EN=1 then pdelay msecs then MAIN_EN=1; see 'set' command for pdelay");
 }
 
+bool isCardPowered(uint8_t slot)
+{
+    bool            isPowered = false;
+    uint8_t         mainPin;
+    uint8_t         auxPin;
+    uint8_t         pwrGoodPin;
+    uint8_t         mainPinValue;
+    uint8_t         auxPinValue;
+    uint8_t         pwrGoodPinValue;
+
+    if ( slot == 1 )
+    {
+        mainPin = MAIN_PWR_EN;
+        auxPin = AUX_PWR_EN;
+        pwrGoodPin = NIC_PWR_GOOD_OCP1;
+    }
+    else
+    {
+        mainPin = MAIN_EN_OCP2;
+        auxPin = AUX_EN_OCP2;
+        pwrGoodPin = NIC_PWR_GOOD_OCP2;
+    }
+
+    // read relevent pins for selected slot
+    mainPinValue = readPin(mainPin);
+    auxPinValue = readPin(auxPin);
+    pwrGoodPinValue = readPin(pwrGoodPin);
+
+    // all 3 conditions must be met for NIC card to be considered powered up
+    if (  mainPinValue == 1 &&  auxPinValue == 1 && pwrGoodPinValue == 1 )
+        isPowered = true;
+
+    return(isPowered);
+}
+
 /**
   * @name   pwrCmd
   * @brief  Control AUX and MAIN power to NIC 3.0 board
@@ -779,11 +839,12 @@ int pwrCmd(int argCnt)
         mainPin = MAIN_EN_OCP2;
         auxPin = AUX_EN_OCP2;
         pwrGoodPin = NIC_PWR_GOOD_OCP2;
-        pwrPinString = "NIC_PWR_GOOD_OCP2";
+        pwrPinString= "NIC_PWR_GOOD_OCP2";
         mainPinString = "MAIN_EN_OCP2";
         auxPinString = "AUX_EN_OCP2";
     }
 
+    // read relevent pins for selected slot
     mainPinValue = readPin(mainPin);
     auxPinValue = readPin(auxPin);
     pwrGoodPinValue = readPin(pwrGoodPin);
@@ -1099,6 +1160,7 @@ int scanCmd(int argCnt)
 {
     if ( isCardPresent(currentSlot) )
     {
+        queryScanChain(false);
         queryScanChain(true);
     }
     else
@@ -1154,6 +1216,7 @@ int slotCmd(int argCnt)
         selI2CBus();
         sprintf(outBfr, "Slot changed to %u, I2C bus changed to %u", currentSlot, currentI2C_Bus);
         SHOW();
+        delay(500);
         return(0);
     }
 

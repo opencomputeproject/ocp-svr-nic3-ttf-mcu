@@ -16,5 +16,6 @@ void readAllPins(void);
 bool readPin(uint8_t pinNo);
 void writePin(uint8_t pinNo, uint8_t value);
 bool isCardPresent(uint8_t);
+bool isCardPowered(uint8_t slot);
 
 #endif // _COMMANDS_H_

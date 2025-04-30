@@ -9,10 +9,12 @@
 #include "commands.hpp"
 
 extern uint8_t  boardIDReal;
+extern uint8_t  currentSlot;
+extern bool     cmdInhibit;
 
 // Constant Data
-const char      cliPrompt[] = "dsff> ";
-const int       promptLen = sizeof(cliPrompt);
+const char      cliPrompt[] = "dsff[%d]> ";
+const int       promptLen = sizeof(cliPrompt) + 1;
 const char      hello[] = "OCP NIC 3.0 DSFF Thermal Test Fixture V";
 
 // CLI token stack and formatting buffer
@@ -119,10 +121,15 @@ void displayLine(char *m)
   */
 void doPrompt(void)
 {
+    char        pbfr[12];
+
     SerialUSB.write(0x0a);
     SerialUSB.write(0x0d);
     SerialUSB.flush();
-    SerialUSB.print(cliPrompt);
+    if ( cmdInhibit )
+      SerialUSB.println("No card detected in slot 1, move card from slot 2 to slot 1 and restart!");
+    sprintf(pbfr, cliPrompt, currentSlot);
+    SerialUSB.print(pbfr);
     SerialUSB.flush();
 }
 
