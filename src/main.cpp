@@ -15,19 +15,20 @@
 #include "cli.hpp"
 #include <Wire.h>
 #include "main.hpp"
+#include "debug.hpp"
 
 // timers
 void timers_Init(void);
 
 // heartbeat LED blink delays in ms (approx)
 #define FAST_BLINK_DELAY            200
-#define SLOW_BLINK_DELAY            1000
+#define SLOW_BLINK_DELAY            600
 
-uint8_t         boardIDpins;        // or'd BOARD_ID_bits 2..1
-uint8_t         boardIDReal;        // adjusted to align with X06 =  6, X07 = 6 etc
+uint8_t         boardIDpins;        // or'd BOARD_ID_bits 1..0
+uint8_t         boardIDReal;        // adjusted to align with base board rev X00
 uint8_t         currentI2C_Bus = 0; // currently selected I2C bus, default is 0 (slot 1) (Ordinal number to align with PCA9546 pins)
 uint8_t         currentSlot =  1;   // current NIC card slot in use, default is 1 (Cardinal numbering to align with silkscreen)
-bool            cmdInhibit = false; // set to true if not card present in slot 1 to inhibit command
+bool            cmdInhibit = false; // set to true if no card present in slot 1 but a card in slot 2, to inhibit commands and/or warn user
 
 /**
   * @name   setup
@@ -76,9 +77,10 @@ void setup()
   }
 
   // select default bus of PCA9564A
-  Wire.beginTransmission(PCA9546_ADDR);
-  Wire.write(currentI2C_Bus);           // selected bus is ordinal, but PCA cmd is cardinal (bus 0 = 1)
-  Wire.endTransmission();
+  // moved to loop() special case; seems doing this here is too fast for I2C to handle
+  // Wire.beginTransmission(PCA9546_ADDR);
+  // Wire.write(currentI2C_Bus);           // selected bus is ordinal, but PCA cmd is cardinal (bus 0 = 1)
+  // Wire.endTransmission();
 
 } // setup()
 
@@ -115,7 +117,18 @@ void loop()
         doHello();
         EEPROM_InitLocal();
         terminalOut((char *) "Press ENTER if prompt is not shown");
+
+        // set defaults for slot and I2C bus and scan I2C bus 0
+        currentI2C_Bus = 0;
+        currentSlot = 1;
+        selI2CBus();
+        debug_scan();
+
+        // issue prompt and reminder message
         doPrompt();
+        SerialUSB.flush();
+
+        // set a flag for main loop to know we just reset
         isFirstTime = false;
     }
     else
@@ -140,7 +153,8 @@ void loop()
           // carriage return - EOL 
           // save as the last cmd (for up arrow) and call CLI with
           // the completed line less CR/LF
-          terminalOut((char *) " ");
+//          terminalOut((char *) " ");
+          SerialUSB.write(' ');
           inBfr[inCharCount] = 0;
           inCharCount = 0;
           strcpy(lastCmd, inBfr);

@@ -65,7 +65,7 @@ cli_entry     cmdTable[CLI_COMMAND_CNT] = {
     {"vers",     versCmd,   0, "Shows firmware version information.",            " "},
     {"write",   writeCmd,   2, "Write output pin (Arduino numbering).",          "'write <pin_number> [0-1]'"},
     {"xdebug",     debug,  -1, "Debug functions mostly for developer use.",      "Enter 'xdebug' with no arguments for more info."},
-    
+
     {"help",        help,   0, "NOTE: THIS DOES NOT DISPLAY ON PURPOSE",         " "},    
 };
 
@@ -202,6 +202,9 @@ bool cli(char *raw)
         tokens[tokNdx++] = token;
     }
 
+    SerialUSB.write(0x0a);
+    SerialUSB.write(0x0d);
+    
     if ( tokNdx >= MAX_TOKENS )
     {
         terminalOut((char *) "Too many arguments in command line!");

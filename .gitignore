@@ -4,4 +4,5 @@
 .pio/build/samd21j18a/src/
 .pio/build/samd21j18a/.sconsign39.dblite
 .pio/build/samd21j18a/libFrameworkArduino*.
+.pio/build/dsff/
 .DS_Store

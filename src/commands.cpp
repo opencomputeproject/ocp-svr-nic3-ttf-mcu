@@ -355,14 +355,14 @@ int pinCmd(int arg)
     // at least one card is present
     terminalOut((char *) " ");
     if ( present_1 == false )
-        terminalOut((char *) "Card in slot 1 not present, card signals may be invalid");
+        terminalOut((char *) "Card in slot 1 not present, card signals are invalid");
     else if ( powered_1 == false )
         terminalOut((char *) "Card in slot 1 not powered, some signals may be invalid");
     else
         terminalOut((char *) "Card in slot 1 present and powered");
 
     if ( present_2 == false )
-        terminalOut((char *) "Card in slot 2 not present, card signals may be invalid");
+        terminalOut((char *) "Card in slot 2 not present, card signals are invalid");
     else if ( powered_2 == false )
         terminalOut((char *) "Card in slot 2 not powered, some signals may be invalid");
     else

@@ -17,5 +17,6 @@ bool readPin(uint8_t pinNo);
 void writePin(uint8_t pinNo, uint8_t value);
 bool isCardPresent(uint8_t);
 bool isCardPowered(uint8_t slot);
+void selI2CBus(void);
 
 #endif // _COMMANDS_H_
