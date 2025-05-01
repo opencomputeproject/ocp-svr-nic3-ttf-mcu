@@ -9,6 +9,34 @@ Test releases v1.0.x are not documented here. See Issues.
 ## Release v1.0.3 (Slot 1 Only)
 TBD
 
+<!-- TOC -->
+<!-- /TOC -->
+- [OCP NIC 3.0 DSFF Thermal Test Fixture (TTF)](#ocp-nic-30-dsff-thermal-test-fixture-ttf)
+  - [Release v1.0.3 (Slot 1 Only)](#release-v103-slot-1-only)
+  - [Overview](#overview)
+  - [Operating Instructions](#operating-instructions)
+  - [board's firmware.  See \[defaults\] listed above.](#boards-firmware--see-defaults-listed-above)
+    - [Tips](#tips)
+  - [Getting Started](#getting-started)
+  - [Usage](#usage)
+  - [Development Environment Setup](#development-environment-setup)
+  - [Wiring Instructions](#wiring-instructions)
+  - [Terminal Instructions](#terminal-instructions)
+    - [LED Behavior](#led-behavior)
+  - [Build/Debug Instructions](#builddebug-instructions)
+    - [Expected build warnings](#expected-build-warnings)
+  - [Firmware Upload](#firmware-upload)
+  - [Binary Executable Instructions](#binary-executable-instructions)
+  - [Building Release Firmware](#building-release-firmware)
+  - [Microchip Studio](#microchip-studio)
+  - [Studio, unplug the Atmel-ICE, wait a few seconds, plug the Atmel-ICE back in, then restart Studio.](#studio-unplug-the-atmel-ice-wait-a-few-seconds-plug-the-atmel-ice-back-in-then-restart-studio)
+  - [Terminal Instructions](#terminal-instructions-1)
+    - [Windows](#windows)
+      - [VERY IMPORTANT NOTES About TeraTerm and Windows](#very-important-notes-about-teraterm-and-windows)
+    - [Mac](#mac)
+    - [Linux (eg Ubuntu)](#linux-eg-ubuntu)
+  - [Issues](#issues)
+
 ## Overview
 
 Please note that "TTF" in this repository and these notes refers to TTF DSFF. This repository
@@ -156,17 +184,34 @@ copy files into the Arduino Framework path has been resolved.
 2. Connect TTF board USB-C port to computer USB C port using a DATA CABLE (not a charging only cable). Refrain
    from using USB-A to USB-C cables as they have been problematic on older Windows machines.
 
-3. Windows only: If not already installed, install a terminal emulator program such as TeraTerm. You 
-may also need to install a USB Serial Driver.
+## Terminal Instructions
+
+Windows only: If not already installed, install a terminal emulator program such as TeraTerm. You 
+may also need to install a USB Serial Driver.  Mac/Linux have built-in terminal programs (see below).
 
 UPDATE: Highly recommended to use CoolTerm because it does NOT lock up when you power cycle or reset TTF.
-Unzip /tools/CoolTermWin64Bit.zip then double click CoolTerm.exe to run.
+
+Unzip /tools/CoolTermWin64Bit.zip then double click CoolTerm.exe to run.  There is no installation
+necessary so you won't need admin priviledges to use this software.   The CoolTerm ReadMe.txt has the
+license agreement in it which is very open-ended.
+
 In Options | Terminal, select Line Mode.
 In Options | Serial Port, select 115200 baud rate.
 
-Stretch the CoolTerm screen vertically to allow for long output like 'help' and 'pins'.
+Enter the help command then stretch the window vertically so that you can see all of the output from help.
 
-CoolTerm should automatically connect to the proper COM port like it did for me.  If not, check online.
+CoolTerm should automatically connect to the proper COM port like it did for me by clicking Connect.
+If not, Options | Serial Port has a pull-down to select the COM port.  Then click Connect.
+
+The only caveat is that the prompt dsff[1]> floats above the command entry bar which can be a little
+disconcerting at first.   Type your command into the command bar at the bottom and press ENTER.
+
+If CoolTerm doesn't automatically reconnect after a power cycle, click Connect.
+
+You can also save the connection info if you like.
+
+NOTE: The little down arrow on the right of the command bar doesn't work to retrieve past
+commands.  Up arrow requires an ENTER key afterwards.  Small prices to pay for no more hang ups.
  
 ### LED Behavior
 
@@ -188,6 +233,7 @@ Neither NIC 3.0 board is powered up when the TTF board is powered up.
 Use the 'power' command to power up the NIC 3.0 board.
 
 ## Build/Debug Instructions
+
 In VSC, click Run | Start Debugging.  The code will be built for debug and you should see the debugger
 stop in main() at the init() call.   Click the blue |> icon in the debugger control area of VSC.
 
@@ -207,9 +253,11 @@ src/variant.cpp:14:2: warning: #warning You should see this message if you are u
    NOTE: The warning in wiring_analog.c is a library issue and won't be fixed.  It's harmless.
 
 ## Firmware Upload
+
 To program release firmware in VSC, click the -> in the blue bottom line of VSC.  Requires ATMEL-ICE.
 
 ## Binary Executable Instructions
+
 Firmware is prebuilt in GitHub and located at:
     bentprong/ocp_ttf_dsff/.pio/build/samd21g18a/firmware.bin
 
@@ -221,6 +269,7 @@ NOTE: PIO "upload" does not work because there is intentionally no bootloader on
 time, this OCP project does not support Arduino sketches.
 
 ## Building Release Firmware
+
 It is not necessary to build the firmware in order to use the released firmware.  In the paragraph
 below is the location of the firmware.bin file that needs to be programmed into the board using a tool
 such as Microchip Studio.
@@ -303,3 +352,6 @@ board is powered back up, use up arrow or enter the same command used to start t
 See:
     https://github.com/bentprong/ocp_ttf_dsff/issues
 
+
+Maintainer Info:
+To update TOC, Command | Shift | P search for Markdown All In One TOC
