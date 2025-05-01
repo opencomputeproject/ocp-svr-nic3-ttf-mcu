@@ -94,9 +94,40 @@ void CURSOR(uint8_t r,uint8_t c)
   * @retval None
   * @note   needed to address missing chars
   */
+ #define TAB_WIDTH 8
+
 void terminalOut(char *msg)
 {
-    SerialUSB.println(msg);
+    int column = 0;
+    while (*msg) 
+    {
+        if (*msg == '\t') 
+        {
+            int spaces = TAB_WIDTH - (column % TAB_WIDTH);
+            for (int i = 0; i < spaces; i++) 
+            {
+                SerialUSB.write(' ');
+            }
+            column += spaces;
+        } 
+        else 
+        {
+            SerialUSB.write(*msg);
+            if (*msg == '\n') 
+            {
+                column = 0;
+            } 
+            else 
+            {
+                column++;
+            }
+        }
+        msg++;
+    }
+
+    SerialUSB.write(0x0a);
+//    SerialUSB.write(0x0d);
+//  SerialUSB.println(msg);
     SerialUSB.flush();
     delay(50);
 }
@@ -204,7 +235,7 @@ bool cli(char *raw)
 
     SerialUSB.write(0x0a);
     SerialUSB.write(0x0d);
-    
+
     if ( tokNdx >= MAX_TOKENS )
     {
         terminalOut((char *) "Too many arguments in command line!");

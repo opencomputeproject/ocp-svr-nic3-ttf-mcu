@@ -2,12 +2,15 @@
 Written by Richard Lewis (rick@fmspcb.com) for Fusion Manufacturing Services.
     
 Originated April 17, 2025 at [GitHub](https://github.com/bentprong/ocp_ttf_dsff)
-Initial Firmware Release: v1.0.0 
+Initial Firmware Release: v1.1.0 TBD
+
+Test releases v1.0.x are not documented here. See Issues.
 
 ## Release v1.0.3 (Slot 1 Only)
 TBD
 
 ## Overview
+
 Please note that "TTF" in this repository and these notes refers to TTF DSFF. This repository
 was cloned from the original TTF project due to the similaries.  Both boards are Thermal Test
 Fixtures so the nomenclature was retained.   Apologies for any confusion.
@@ -21,6 +24,7 @@ The project is built using the PlatformIO extension for Visual Studio Code.  An 
 used to debug the code on the board and can be used to program the binary using Microchip Studio.
 
 ## Operating Instructions
+
 Enter the 'help' command to get a list of the available commands, and details about usage of
 each command.  There are no other written instructions for use of the board.
 
@@ -46,12 +50,14 @@ this has happened, but it is a good practice to always check the settings after 
 board's firmware.  See [defaults] listed above.
 ---
 
-### Tips:
+### Tips
+
 Backspace and delete are implemented and erase the previous character typed.
 Up arrow executes the previous command or help if no command has yet been entered.
 In this document, <ENTER> means press the keyboard Enter key.
 
 ## Getting Started
+
 Follow the Wiring and Terminal Instructions below to get started using the TTF board.
 
 The board firmware prompt is "dsff[n]>" (n=current slot 1 or 2 selected) and when you see 
@@ -61,6 +67,7 @@ The help info, and the Usage section below, is the only documentation provided f
 The purpose of the board is to provide support for thermal testing of NIC 3.0 cards.  
 
 ## Usage
+
 Be sure to wire up TTF to a host computer per the instructions in this file.
 
 The expected workflow follows:
@@ -97,6 +104,7 @@ The 'status' command starts a realtime updated display.  That screen is only par
 initial release of DSFF firmware.  Use at your own risk.
 
 ## Development Environment Setup
+
 This varies slightly between platforms including Mac, Linux and Windows.  This is NOT needed if you only want to
 flash the firmware into a board - see Binary Executable Instructions below in that case.
 
@@ -142,6 +150,7 @@ copy files into the Arduino Framework path has been resolved.
 ---
 
 ## Wiring Instructions
+
 1. Connect TTF board to ATMEL-ICE and connect ATMEL-ICE to computer
 
 2. Connect TTF board USB-C port to computer USB C port using a DATA CABLE (not a charging only cable). Refrain
@@ -149,6 +158,15 @@ copy files into the Arduino Framework path has been resolved.
 
 3. Windows only: If not already installed, install a terminal emulator program such as TeraTerm. You 
 may also need to install a USB Serial Driver.
+
+UPDATE: Highly recommended to use CoolTerm because it does NOT lock up when you power cycle or reset TTF.
+Unzip /tools/CoolTermWin64Bit.zip then double click CoolTerm.exe to run.
+In Options | Terminal, select Line Mode.
+In Options | Serial Port, select 115200 baud rate.
+
+Stretch the CoolTerm screen vertically to allow for long output like 'help' and 'pins'.
+
+CoolTerm should automatically connect to the proper COM port like it did for me.  If not, check online.
  
 ### LED Behavior
 
