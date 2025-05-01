@@ -6,13 +6,7 @@ Initial Firmware Release: v1.1.0 TBD
 
 Test releases v1.0.x are not documented here. See Issues.
 
-## Release v1.0.3 (Slot 1 Only)
-TBD
-
-<!-- TOC -->
-<!-- /TOC -->
 - [OCP NIC 3.0 DSFF Thermal Test Fixture (TTF)](#ocp-nic-30-dsff-thermal-test-fixture-ttf)
-  - [Release v1.0.3 (Slot 1 Only)](#release-v103-slot-1-only)
   - [Overview](#overview)
   - [Operating Instructions](#operating-instructions)
   - [board's firmware.  See \[defaults\] listed above.](#boards-firmware--see-defaults-listed-above)
@@ -21,7 +15,6 @@ TBD
   - [Usage](#usage)
   - [Development Environment Setup](#development-environment-setup)
   - [Wiring Instructions](#wiring-instructions)
-  - [Terminal Instructions](#terminal-instructions)
     - [LED Behavior](#led-behavior)
   - [Build/Debug Instructions](#builddebug-instructions)
     - [Expected build warnings](#expected-build-warnings)
@@ -30,12 +23,13 @@ TBD
   - [Building Release Firmware](#building-release-firmware)
   - [Microchip Studio](#microchip-studio)
   - [Studio, unplug the Atmel-ICE, wait a few seconds, plug the Atmel-ICE back in, then restart Studio.](#studio-unplug-the-atmel-ice-wait-a-few-seconds-plug-the-atmel-ice-back-in-then-restart-studio)
-  - [Terminal Instructions](#terminal-instructions-1)
+  - [Terminal Instructions](#terminal-instructions)
     - [Windows](#windows)
-      - [VERY IMPORTANT NOTES About TeraTerm and Windows](#very-important-notes-about-teraterm-and-windows)
+      - [VERY IMPORTANT NOTES About TeraTerm or Putty on Windows](#very-important-notes-about-teraterm-or-putty-on-windows)
     - [Mac](#mac)
     - [Linux (eg Ubuntu)](#linux-eg-ubuntu)
   - [Issues](#issues)
+
 
 ## Overview
 
@@ -184,34 +178,10 @@ copy files into the Arduino Framework path has been resolved.
 2. Connect TTF board USB-C port to computer USB C port using a DATA CABLE (not a charging only cable). Refrain
    from using USB-A to USB-C cables as they have been problematic on older Windows machines.
 
-## Terminal Instructions
 
-Windows only: If not already installed, install a terminal emulator program such as TeraTerm. You 
+3. Windows only: If not already installed, install a terminal emulator program such as TeraTerm. You 
 may also need to install a USB Serial Driver.  Mac/Linux have built-in terminal programs (see below).
-
-UPDATE: Highly recommended to use CoolTerm because it does NOT lock up when you power cycle or reset TTF.
-
-Unzip /tools/CoolTermWin64Bit.zip then double click CoolTerm.exe to run.  There is no installation
-necessary so you won't need admin priviledges to use this software.   The CoolTerm ReadMe.txt has the
-license agreement in it which is very open-ended.
-
-In Options | Terminal, select Line Mode.
-In Options | Serial Port, select 115200 baud rate.
-
-Enter the help command then stretch the window vertically so that you can see all of the output from help.
-
-CoolTerm should automatically connect to the proper COM port like it did for me by clicking Connect.
-If not, Options | Serial Port has a pull-down to select the COM port.  Then click Connect.
-
-The only caveat is that the prompt dsff[1]> floats above the command entry bar which can be a little
-disconcerting at first.   Type your command into the command bar at the bottom and press ENTER.
-
-If CoolTerm doesn't automatically reconnect after a power cycle, click Connect.
-
-You can also save the connection info if you like.
-
-NOTE: The little down arrow on the right of the command bar doesn't work to retrieve past
-commands.  Up arrow requires an ENTER key afterwards.  Small prices to pay for no more hang ups.
+Refer to Terminal Instructions below.
  
 ### LED Behavior
 
@@ -283,6 +253,7 @@ Note that in this same location is also the firmware.elf file which is the debug
 See notes above about expected compiler warnings!
 
 ## Microchip Studio
+
 1. Open Studio then select Tools | Device Programming.
 2. Select Atmel-ICE from the Tool pulldown menu.  Verify that the Device is ATSAMD21J18A then click
 the Apply button.  A menu of options will appear on the left of the screen now.
@@ -303,20 +274,59 @@ Studio, unplug the Atmel-ICE, wait a few seconds, plug the Atmel-ICE back in, th
 ---
 
 ## Terminal Instructions
+
 Serial over USB does not require any of the traditional UART parameters such as baud rate. However,
 many terminal programs do require this, so use 115200 in all tools.
 
 ### Windows
+
+UPDATE: Highly recommended to use CoolTerm because it does NOT lock up when you power cycle or reset TTF.
+
 It is helpful to have Device Manager ("DM") open and the Ports (COM & LPT) section expanded.  When first
 plugging the TTF board into a Windows computer and powering up TTF, a new COM port will be enumerated 
 for the serial terminal on TTF.   There is often an Intel(R) Active Management Technology - SOL (COMn) 
 port already showing in DM that is NOT the COM port for TTF.
 
+Unzip /tools/CoolTermWin64Bit.zip into a folder of your choosing, then double click CoolTerm.exe to run.  
+Recommended to create a Desktop shortcut, and don't unzip into the repository.
+
+There is no installation necessary so you won't need admin priviledges to use this software.   
+The CoolTerm ReadMe.txt has the license agreement in it which is very open-ended.
+
+In Options | Terminal
+  Select Line Mode not Raw Mode
+  Uncheck Software Supported Flow Control
+  Uncheck Block keystrokes while flow is halted
+In Options | Serial Port
+  Select 115200 baud rate
+
+CoolTerm should automatically connect to the proper COM port like it did for me by clicking Connect.
+If not, Options | Serial Port has a pull-down to select the COM port.  Then OK and click Connect.
+
+Enter the help command then stretch the window vertically so that you can see all of the output from help.
+
+If CoolTerm doesn't automatically reconnect after a power cycle, click Connect.
+
+You can also save the connection info if you like.
+
+Caveats:
+1. The little down arrow on the right of the command bar doesn't work to retrieve past commands.  
+2. Up arrow requires an ENTER key afterwards.  
+3. the prompt dsff[1]> floats above the command entry bar which can be a little
+disconcerting at first.   Type your command into the command bar at the bottom and press ENTER.
+4. Some output may be not aligned in terms of columns, because CoolTerm does not do VT-100 emulation.
+5. At 115200 baud, some characters are being dropped.  Recommend using a slower baud rate. This does not require
+any changes in TTF firmware.
+ 
+Small prices to pay for no more hang ups!
+
+If you insist on using TeraTerm or Putty...
+
 Once you see the COM port in DM, open TeraTerm, then start a new serial connection on the new COM port. 
 You should see the TTF welcome message and TTF prompt dsff[n]> in the TeraTerm window.  Use baud rate
 of 115200 and defaults for the other options. Note: 'n' is the slot number selected.
 
-#### VERY IMPORTANT NOTES About TeraTerm and Windows
+#### VERY IMPORTANT NOTES About TeraTerm or Putty on Windows
 
 1. If the board is powered down, you must close TeraTerm. After the board is powered back up, 
 and the COM port is shown in DM, re-open TeraTerm and start a new connection.  It may also be 
@@ -330,6 +340,7 @@ should display the prompt.  If the prompt doesn't appear, close TeraTerm, power 
 then open TeraTerm and try again.
 
 ### Mac
+
 Get a listing of TTYs like this:
     user@computer ~ % ls -l /dev/tty.usb*
     crw-rw-rw-  1 root  wheel    9,   2 Jan 17 14:02 /dev/tty.usbmodem146201 
@@ -339,6 +350,7 @@ and you should see the DSFF welcome message and DSFF prompt dsff[n]> in the term
 baud rate of 115200 doesn't apply to serial over USB, it is required by the screen command.
 
 ### Linux (eg Ubuntu)
+
 You can install 'screen' or 'minicom' using apt.  For screen, use the ls command
 as shown in the Mac section above to find the USBn device, then enter the command:
 "screen /dev/ttyUSB0 115200" for example if the connection is on ttyUSB0.  
