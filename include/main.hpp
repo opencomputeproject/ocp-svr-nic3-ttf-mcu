@@ -82,8 +82,8 @@
 #define HOST2_CLK_SEL         44  // PB14
 
 // ANSI terminal escape sequences
-#define CLR_SCREEN()                terminalOut((char *) "\x1b[2J")
-#define CLR_LINE()                  terminalOut((char *) "\x1b[0K")
+#define CLR_SCREEN()                terminalOut( "\x1b[2J")
+#define CLR_LINE()                  terminalOut( "\x1b[0K")
 #define SHOW()                      terminalOut(outBfr)
 
 typedef enum {

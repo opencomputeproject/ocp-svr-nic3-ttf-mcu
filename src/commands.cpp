@@ -258,7 +258,7 @@ int readCmd(int arg)
 
     if ( pinNo > PINS_COUNT )
     {
-        terminalOut((char *) "Invalid pin number; please use Arduino numbering");
+        terminalOut( "Invalid pin number; please use Arduino numbering");
         return(1);
     }
 
@@ -291,19 +291,19 @@ int writeCmd(int argCnt)
 
     if ( pinNo > PINS_COUNT || index == -1 )
     {
-        terminalOut((char *) "Invalid pin number; use 'pins' command for help.");
+        terminalOut( "Invalid pin number; use 'pins' command for help.");
         return(1);
     }    
 
     if ( staticPins[index].pinFunc == INPUT )
     {
-        terminalOut((char *) "Cannot write to an input pin! Use 'pins' command for help.");
+        terminalOut( "Cannot write to an input pin! Use 'pins' command for help.");
         return(1);
     }  
 
     if ( value != 0 && value != 1 )
     {
-        terminalOut((char *) "Invalid pin value; please enter either 0 or 1");
+        terminalOut( "Invalid pin value; please enter either 0 or 1");
         return(1);
     }
 
@@ -348,31 +348,31 @@ int pinCmd(int arg)
 
     if ( present_1 == false && present_2 == false )
     {
-        terminalOut((char *) "No card detected in either OCP slot; no pin info available");
+        terminalOut( "No card detected in either OCP slot; no pin info available");
         return(1);
     }
 
     // at least one card is present
-    terminalOut((char *) " ");
+    terminalOut( " ");
     if ( present_1 == false )
-        terminalOut((char *) "Card in slot 1 not present, card signals are invalid");
+        terminalOut( "Card in slot 1 not present, card signals are invalid");
     else if ( powered_1 == false )
-        terminalOut((char *) "Card in slot 1 not powered, some signals may be invalid");
+        terminalOut( "Card in slot 1 not powered, some signals may be invalid");
     else
-        terminalOut((char *) "Card in slot 1 present and powered");
+        terminalOut( "Card in slot 1 present and powered");
 
     if ( present_2 == false )
-        terminalOut((char *) "Card in slot 2 not present, card signals are invalid");
+        terminalOut( "Card in slot 2 not present, card signals are invalid");
     else if ( powered_2 == false )
-        terminalOut((char *) "Card in slot 2 not powered, some signals may be invalid");
+        terminalOut( "Card in slot 2 not powered, some signals may be invalid");
     else
-        terminalOut((char *) "Card in slot 2 present and powered");
+        terminalOut( "Card in slot 2 present and powered");
 
 
-    terminalOut((char *) " ");
+    terminalOut( " ");
 
-    terminalOut((char *) " #           Pin Name   D/S              #        Pin Name      D/S ");
-    terminalOut((char *) "-------------------------------------------------------------------- ");
+    terminalOut( " #           Pin Name   D/S              #        Pin Name      D/S ");
+    terminalOut( "-------------------------------------------------------------------- ");
 
 	readAllPins();
 	
@@ -408,12 +408,12 @@ int pinCmd(int arg)
       // insert a blank line after every group of 4 to make screen easier to read
       if ( ++line_count > 4 )
       {
-        terminalOut((char *) " ");
+        terminalOut( " ");
         line_count = 1;
       }
     }
 
-    terminalOut((char *) "\r\n    D/S = Direction/State; < input, > output; _N = active low");
+    terminalOut( "\r\n    D/S = Direction/State; < input, > output; _N = active low");
     return(0);
 }
 
@@ -623,13 +623,13 @@ int8_t getPinIndex(uint8_t pinNo)
   */
 void set_help(void)
 {
-    terminalOut((char *) "FLASH Parameters are:");
+    terminalOut( "FLASH Parameters are:");
     sprintf(outBfr, "  sdelay <integer> - status display delay in seconds; current: %d", EEPROMData.status_delay_secs);
     terminalOut(outBfr);
     sprintf(outBfr, "  pdelay <integer> - power up sequence delay in milliseconds; current: %d", EEPROMData.pwr_seq_delay_msec);
     terminalOut(outBfr);
-    terminalOut((char *) "'set <parameter> <value>' sets a parameter from list above to value");
-    terminalOut((char *) "  value can be <integer>, <string> or <float> depending on the parameter");
+    terminalOut( "'set <parameter> <value>' sets a parameter from list above to value");
+    terminalOut( "  value can be <integer>, <string> or <float> depending on the parameter");
 
     // TODO add more set command help here
 }
@@ -682,7 +682,7 @@ int setCmd(int argCnt)
     }
     else
     {
-        terminalOut((char *) "Invalid parameter name");
+        terminalOut( "Invalid parameter name");
         set_help();
         return(1);
     }
@@ -744,10 +744,10 @@ uint32_t queryScanChain(bool displayResults)
   */
 static void pwrCmdHelp(void)
 {
-    terminalOut((char *) "Usage: power <up | down | status> <main | aux | card> applies to current slot");
-    terminalOut((char *) "  'power status' requires no argument and shows the power status of NIC card");
-    terminalOut((char *) "  main = MAIN_EN to NIC card; aux = AUX_EN to NIC card; ");
-    terminalOut((char *) "  card = AUX_EN=1 then pdelay msecs then MAIN_EN=1; see 'set' command for pdelay");
+    terminalOut( "Usage: power <up | down | status> <main | aux | card> applies to current slot");
+    terminalOut( "  'power status' requires no argument and shows the power status of NIC card");
+    terminalOut( "  main = MAIN_EN to NIC card; aux = AUX_EN to NIC card; ");
+    terminalOut( "  card = AUX_EN=1 then pdelay msecs then MAIN_EN=1; see 'set' command for pdelay");
 }
 
 /**
@@ -872,14 +872,14 @@ int pwrCmd(int argCnt)
         }
         else
         {
-            terminalOut((char *) "Incorrect number of command arguments");
+            terminalOut( "Incorrect number of command arguments");
             pwrCmdHelp();
             return(1);
         }
     }
     else if ( argCnt != 2 )
     {
-        terminalOut((char *) "Incorrect number of command arguments");
+        terminalOut( "Incorrect number of command arguments");
         pwrCmdHelp();
         return(1);
     }
@@ -901,7 +901,7 @@ int pwrCmd(int argCnt)
                 // NIC card takes a bit of time to power up
                 delay(50);
                 if ( readPin(pwrGoodPin) )
-                    terminalOut((char *) "Power up sequence complete");
+                    terminalOut( "Power up sequence complete");
                 else
                 {
                     sprintf(outBfr, "Power up sequence failed; %s = 0", pwrPinString);
@@ -909,7 +909,7 @@ int pwrCmd(int argCnt)
                     return(1);
                 }
 
-                terminalOut((char *) "Waiting for scan chain data...");
+                terminalOut( "Waiting for scan chain data...");
                 delay(2000);
 
                 // first scan is dummy data to clock, second is real data
@@ -918,7 +918,7 @@ int pwrCmd(int argCnt)
             }
             else
             {
-                terminalOut((char *) "Power is already up on NIC card");
+                terminalOut( "Power is already up on NIC card");
             }
         }
         else if ( strcmp(tokens[2], "main") == 0 )
@@ -955,7 +955,7 @@ int pwrCmd(int argCnt)
         }
         else
         {
-            terminalOut((char *) "Invalid argument");
+            terminalOut( "Invalid argument");
             pwrCmdHelp();
             return(1);
         }
@@ -972,13 +972,13 @@ int pwrCmd(int argCnt)
 
                 // all 3 pins should go to zer0 when card is powered down
                 if ( readPin(pwrGoodPin) == 0 && readPin(auxPin) == 0 && readPin(mainPin) == 0 )
-                    terminalOut((char *) "Power down sequence complete");
+                    terminalOut( "Power down sequence complete");
                 else
-                    terminalOut((char *) "Power down failed; use 'pins' command to view pin states");
+                    terminalOut( "Power down failed; use 'pins' command to view pin states");
             }
             else
             {
-                terminalOut((char *) "Power is already down on NIC card");
+                terminalOut( "Power is already down on NIC card");
             }
         }
         else if ( strcmp(tokens[2], "main") == 0 )
@@ -1015,14 +1015,14 @@ int pwrCmd(int argCnt)
         }
         else
         {
-            terminalOut((char *) "Invalid argument");
+            terminalOut( "Invalid argument");
             pwrCmdHelp();
             return(1);
         }
     }
     else
     {
-        terminalOut((char *) "Invalid subcommand: use 'up', 'down' or 'status'");
+        terminalOut( "Invalid subcommand: use 'up', 'down' or 'status'");
         rc = 1;
     }
 
@@ -1044,7 +1044,7 @@ int versCmd(int arg)
 
 void i2cHelp(void)
 {
-    terminalOut((char *) "I2C bus numbering per PCA9546 pinout: 0=OCP slot 1, 1=OCP slot 2");
+    terminalOut( "I2C bus numbering per PCA9546 pinout: 0=OCP slot 1, 1=OCP slot 2");
     sprintf(outBfr, "'i2c sel [0-%u]' selects I2C bus from PCA9546", MAX_I2C_BUS_NUM);
     SHOW();
     sprintf(outBfr, "'i2c scan' scans the selected I2C bus, currently %u (OCP slot %u)", currentI2C_Bus, currentSlot);
@@ -1096,7 +1096,7 @@ int i2cCmd(int argCnt)
     {
         if ( argCnt != 2 )
         {
-            terminalOut((char *) "Not enough arguments for 'sel' sub-command");
+            terminalOut( "Not enough arguments for 'sel' sub-command");
             i2cHelp();
             return(1);
         }
@@ -1117,7 +1117,7 @@ int i2cCmd(int argCnt)
 
     if ( argCnt != 1 )
     {
-        terminalOut((char *) "Too many arguments");
+        terminalOut( "Too many arguments");
         i2cHelp();
         return(1);
     }
@@ -1202,7 +1202,7 @@ int slotCmd(int argCnt)
     {
         sprintf(outBfr, "Current slot selected is %u", currentSlot);
         SHOW();
-        terminalOut((char *) "  Use 'slot [1-2]' command to select a NIC card slot 1 or 2");
+        terminalOut( "  Use 'slot [1-2]' command to select a NIC card slot 1 or 2");
         return(0);
     }
 

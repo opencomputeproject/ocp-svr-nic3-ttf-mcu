@@ -127,7 +127,7 @@ void debug_scan(void)
   }
   else
   {
-    terminalOut((char *) "No I2c device found");
+    terminalOut( "No I2c device found");
   }
 }
 
@@ -136,8 +136,8 @@ void debug_scan(void)
 // --------------------------------------------
 void debug_reset(void)
 {
-    terminalOut((char *) "Board reset will disconnect USB-serial connection now.");
-    terminalOut((char *) "Repeat whatever steps you took to connect to the board.");
+    terminalOut( "Board reset will disconnect USB-serial connection now.");
+    terminalOut( "Repeat whatever steps you took to connect to the board.");
     delay(1000);
     NVIC_SystemReset();
 }
@@ -147,7 +147,7 @@ void debug_reset(void)
 // --------------------------------------------
 void debug_dump_eeprom(void)
 {
-    terminalOut((char *) "FLASH Contents:");
+    terminalOut( "FLASH Contents:");
     sprintf(outBfr, "Signature:                            %08X", (unsigned int) EEPROMData.sig);
     terminalOut(outBfr);
     sprintf(outBfr, "sdelay - status refresh delay (secs): %d", EEPROMData.status_delay_secs);
@@ -160,9 +160,9 @@ void debug_dump_eeprom(void)
 
 static void debug_help(void)
 {
-    terminalOut((char *) "xdebug subcommands are:");
-    terminalOut((char *) "\treset .... Reset board, requires reconnection to serial");
-    terminalOut((char *) "\tflash .... Dump FLASH-simulated EEPROM parameters");
+    terminalOut( "xdebug subcommands are:");
+    terminalOut( "\treset .... Reset board, requires reconnection to serial");
+    terminalOut( "\tflash .... Dump FLASH-simulated EEPROM parameters");
 
     // add new command help here
     // NOTE: debug stuff is not part of CLI so
@@ -197,7 +197,7 @@ int debug(int arg)
       debug_dump_eeprom();
     else
     {
-      terminalOut((char *) "Invalid debug command");
+      terminalOut( "Invalid debug command");
       debug_help();
       return(1);
     }

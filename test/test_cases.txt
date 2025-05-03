@@ -1,0 +1,26 @@
+# --- SLOT STATUS CHECK ---
+slot | contains | Current slot selected is 1
+
+# --- SLOT 1 CHANGE AND CHECK ---
+slot 1 | contains | Slot changed to 1
+slot 1 | validate_i2c | 82
+slot 1 | validate_i2c_count | 2
+
+# --- SLOT 2 CHANGE AND CHECK ---
+slot 2 | contains | Slot changed to 2
+slot 2 | validate_i2c | 82
+slot 2 | validate_i2c | 112
+slot 2 | validate_i2c_count | 2
+
+# --- POWER STATUS CHECK ---
+power status | contains | Status: card in slot 1 is powered down
+
+# --- PINS CHECK ---
+pins | contains | Card in slot 1 not powered
+pins | validate | 34 TEMP_WARN | < | 0
+pins | validate | 1 MAIN_EN | > | 0
+pins | validate | 33 WAKE_N | < | 1
+
+# --- VERSION CHECK ---
+vers | contains | Firmware version 1.0.8
+vers | capture | Firmware version 1.0.8 built on (.*)

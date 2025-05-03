@@ -17,7 +17,7 @@
 #define MAX_TOKENS                8
 
 void CURSOR(uint8_t r,uint8_t c);
-void terminalOut(char *msg);
+void terminalOut(const char *msg);
 void displayLine(char *m);
 void doPrompt(void);
 void doHello(void);

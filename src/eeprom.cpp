@@ -239,7 +239,7 @@ int eepromCmd(int arg)
     {
         if ( strcmp(tokens[1], "show") != 0 )
         {
-            terminalOut((char *) "Invalid subcommand, use 'show' to display FRU EEPROM contents.");
+            terminalOut( "Invalid subcommand, use 'show' to display FRU EEPROM contents.");
             return(1);
         }
     }
@@ -310,7 +310,7 @@ int eepromCmd(int arg)
 #ifdef EEPROM_DEBUG
     dumpMem((unsigned char *) &commonHeader, sizeof(common_hdr_t));
 #endif
-    terminalOut((char *) "--- COMMON HEADER DATA");
+    terminalOut( "--- COMMON HEADER DATA");
     sprintf(outBfr, "Format version:  %d", commonHeader.format_vers & 0xF);
     SHOW();
 
@@ -344,7 +344,7 @@ int eepromCmd(int arg)
 #endif
     EEPROMDescriptor.board_area_length = boardHeader.board_area_length * 8;
 
-    terminalOut((char *) "--- BOARD AREA DATA");
+    terminalOut( "--- BOARD AREA DATA");
     sprintf(outBfr, "Language Code:   %02X", boardHeader.language);
     SHOW();
 
@@ -490,11 +490,11 @@ bool EEPROM_InitLocal(void)
       EEPROM_Save();
 
       rc = true;
-      terminalOut((char *) "FLASH storage validation FAILED, FLASH defaults loaded");
+      terminalOut( "FLASH storage validation FAILED, FLASH defaults loaded");
     }
     else
     {
-      terminalOut((char *) "FLASH storage validated OK");
+      terminalOut( "FLASH storage validated OK");
     }
 
     return(rc);

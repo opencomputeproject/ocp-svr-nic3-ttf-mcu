@@ -55,8 +55,8 @@ int slotCmd(int arg);
 cli_entry     cmdTable[CLI_COMMAND_CNT] = {
     {"eeprom", eepromCmd,  -1, "'eeprom show' displays FRU EEPROM info areas.",  "'eeprom dump <addr> <length>' dumps <length> bytes @ <addr>"},
     {"i2c",       i2cCmd,  -1, "'i2c sel [0-1]' selects I2C bus",                 "'i2c scan' scans selected I2C bus"},
-    {"pins",      pinCmd,   0, "Displays pin names and numbers.",                "TTF uses Arduino-style pin numbering shown in this display."},
-    {"power",     pwrCmd,  -1, "Control power to selected NIC 3.0 card.",        "'power <up|down> <main|aux|card>' or 'power status' "},
+    {"pins",      pinCmd,   0, "Displays pin names, numbers, direction/state.",   "TTF uses Arduino-style pin numbering, shown in this command."},
+    {"power",     pwrCmd,  -1, "Control power to selected NIC 3.0 card.",        "'power <up|down> <main|aux|card>' - or 'power status' "},
     {"read",     readCmd,   1, "Read input pin (Arduino numbering).",            "'read <pin_number>'"},
     {"set",       setCmd,  -1, "Set FLASH parameter to a value.",                "'set <param> <value>' sets value; or 'set' with no args for help."},
     {"scan",     scanCmd,   0, "Scan chain query of selected NIC 3.0 card.",     " "},
@@ -88,53 +88,125 @@ void CURSOR(uint8_t r,uint8_t c)
 }
 
 /**
-  * @name   terminalOut
-  * @brief  wrapper to SerialUSB.print[ln]
-  * @param  msg to output
-  * @retval None
-  * @note   needed to address missing chars
+  * @name     terminalOut
+  * @brief    wrapper to SerialUSB.print[ln] for terminal writes
+  * @param    msg pointer to output string
+  * @retval   None
+  * @warning  expects NULL-terminated strings with LF as line ending
+  * @note     tab replacement; multi-line accepted
+  * @note     ignores carriage return!
   */
- #define TAB_WIDTH 8
-
+#if 0
 void terminalOut(char *msg)
 {
-    int column = 0;
-    while (*msg) 
+    int           column = 0, spaces;
+    char          out[MAX_TERM_STR+2];
+    char          *s = out;
+
+    if ( strlen(msg) > MAX_TERM_STR )
+      msg[MAX_TERM_STR] = 0;
+
+    while ( *msg ) 
     {
-        if (*msg == '\t') 
+        if ( *msg == '\t' ) 
         {
-            int spaces = TAB_WIDTH - (column % TAB_WIDTH);
+            // go to the next tab 'stop' not just X chars
+            spaces = TAB_WIDTH - (column % TAB_WIDTH);
             for (int i = 0; i < spaces; i++) 
             {
-                SerialUSB.write(' ');
+                *s++ = ' ';
+                column++;
             }
-            column += spaces;
         } 
         else 
         {
-            SerialUSB.write(*msg);
-            if (*msg == '\n') 
+            if ( *msg == '\n')  
             {
+                *s = 0;
+                SerialUSB.println(out);
+                SerialUSB.flush();
+                s = out;
                 column = 0;
             } 
+            else if ( *msg == '\r' )
+            {
+				msg++;
+                continue;
+            }
             else 
             {
                 column++;
+                *s++ = *msg;
             }
         }
+
         msg++;
     }
 
-    SerialUSB.write(0x0a);
-//    SerialUSB.write(0x0d);
-//  SerialUSB.println(msg);
+    *s = 0;
+    SerialUSB.println(out);
     SerialUSB.flush();
     delay(50);
+}
+#endif
+
+void terminalOut(const char *msg)
+{
+    const int TAB_WIDTH = 8;
+    const int MAX_TERM_STR = 100;
+
+    int column = 0, spaces;
+    char out[MAX_TERM_STR + 2];  // +2 for safety: '\0' and possible extra space
+    char *s = out;
+
+    while (*msg && (s - out) < MAX_TERM_STR)
+    {
+        if (*msg == '\t')
+        {
+            spaces = TAB_WIDTH - (column % TAB_WIDTH);
+            for (int i = 0; i < spaces && (s - out) < MAX_TERM_STR; i++)
+            {
+                *s++ = ' ';
+                column++;
+            }
+        }
+        else if (*msg == '\n')
+        {
+            *s = '\0';
+            SerialUSB.println(out);
+            SerialUSB.flush();
+            delay(50);  // conservative delay, can be reduced
+            s = out;
+            column = 0;
+        }
+        else if (*msg == '\r')
+        {
+            // Just skip carriage returns (advance msg and continue)
+            msg++;
+            continue;
+        }
+        else
+        {
+            *s++ = *msg;
+            column++;
+        }
+
+        msg++;
+    }
+
+    // If anything remains in the buffer after the loop, print it
+    if (s != out)
+    {
+        *s = '\0';
+        SerialUSB.println(out);
+        SerialUSB.flush();
+        delay(50);
+    }
 }
 
 /**
   * @name   displayLine
-  * @brief  wrapper to SerialUSB.write
+  * @brief  wrapper to SerialUSB.write for x,y string writes
   * @param  None
   * @retval None
   */
@@ -238,7 +310,7 @@ bool cli(char *raw)
 
     if ( tokNdx >= MAX_TOKENS )
     {
-        terminalOut((char *) "Too many arguments in command line!");
+        terminalOut( "Too many arguments in command line!");
         doPrompt();
         return(false);
     }
@@ -277,13 +349,13 @@ bool cli(char *raw)
     if ( rc == false )
     {
         if ( error == CLI_ERR_CMD_NOT_FOUND )
-         terminalOut((char *) "Invalid command");
+         terminalOut( "Invalid command");
         else if ( error == CLI_ERR_TOO_FEW_ARGS )
-          terminalOut((char *) "Not enough arguments for this command, check help.");
+          terminalOut( "Not enough arguments for this command, check help.");
         else if ( error == CLI_ERR_TOO_MANY_ARGS )
-          terminalOut((char *) "Too many arguments for this command, check help.");
+          terminalOut( "Too many arguments for this command, check help.");
         else
-          terminalOut((char *) "Unknown parser s/w error");
+          terminalOut( "Unknown parser s/w error");
     }
 
     doPrompt();
@@ -300,11 +372,11 @@ bool cli(char *raw)
 int help(int arg)
 {
     doHello();
-    terminalOut((char *) "Enter a command then press ENTER. Some commands require arguments, which must");
-    terminalOut((char *) "be separated from the command and other arguments by a space.");
-    terminalOut((char *) "Up arrow repeats the last command; backspace or delete erases the last");
-    terminalOut((char *) "character entered. Commands available are:");
-    terminalOut((char *) " ");
+    terminalOut( "Enter a command then press ENTER. Some commands require arguments, which must");
+    terminalOut( "be separated from the command and other arguments by a space.");
+    terminalOut( "Up arrow repeats the last command; backspace or delete erases the last");
+    terminalOut( "character entered. Commands available are:");
+    terminalOut( " ");
 
     for ( int i = 0; i < (int) CLI_COMMAND_CNT; i++ )
     {

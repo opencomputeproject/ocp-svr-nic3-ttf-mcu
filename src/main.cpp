@@ -116,7 +116,7 @@ void loop()
     {
         doHello();
         EEPROM_InitLocal();
-        terminalOut((char *) "Press ENTER if prompt is not shown");
+        terminalOut( "Press ENTER if prompt is not shown");
 
         // set defaults for slot and I2C bus and scan I2C bus 0
         currentI2C_Bus = 0;
@@ -133,7 +133,7 @@ void loop()
     }
     else
     {
-        delay(1000);
+        delay(500);
         return;
     }
   }
@@ -148,19 +148,30 @@ void loop()
           SerialUSB.write(0x0a);
           SerialUSB.flush();
       }
-      else if ( byteIn == 0x0d )
-      {
-          // carriage return - EOL 
-          // save as the last cmd (for up arrow) and call CLI with
-          // the completed line less CR/LF
-//          terminalOut((char *) " ");
-          SerialUSB.write(' ');
-          inBfr[inCharCount] = 0;
-          inCharCount = 0;
-          strcpy(lastCmd, inBfr);
-          cli(inBfr);
-          SerialUSB.flush();
-      }
+	  else if ( byteIn == 0x0d || byteIn == 0x0a )
+	  {
+		  // carriage return or line feed - EOL 
+		  // save as the last cmd (for up arrow) and call CLI with
+		  // the completed line less CR/LF
+		  SerialUSB.write(' ');
+		  SerialUSB.flush();
+		  inBfr[inCharCount] = 0;
+		  inCharCount = 0;
+		  strcpy(lastCmd, inBfr);
+		  cli(inBfr);
+		  SerialUSB.flush();
+	  
+		  // If CRLF or LFCR, consume the next byte to avoid double execution
+		  if ( SerialUSB.available() )
+		  {
+			  byte nextByte = SerialUSB.peek();
+			  if ( (byteIn == 0x0d && nextByte == 0x0a) ||
+				   (byteIn == 0x0a && nextByte == 0x0d) )
+			  {
+				  SerialUSB.read();  // discard second line ending byte
+			  }
+		  }
+	  }	  
       else if ( byteIn == 0x1b )
       {
           // handle ANSI escape sequence - only UP arrow is supported
@@ -209,7 +220,7 @@ void loop()
         }
         else
         {
-            terminalOut((char *) "Serial input buffer overflow!");
+            terminalOut( "Serial input buffer overflow!");
             inCharCount = 0;
         }
     }

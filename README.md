@@ -292,13 +292,14 @@ Recommended to create a Desktop shortcut, and don't unzip into the repository.
 
 There is no installation necessary so you won't need admin priviledges to use this software.   
 The CoolTerm ReadMe.txt has the license agreement in it which is very open-ended.
-
+```
 In Options | Terminal
   Select Line Mode not Raw Mode
   Uncheck Software Supported Flow Control
   Uncheck Block keystrokes while flow is halted
 In Options | Serial Port
   Select 115200 baud rate
+```
 
 CoolTerm should automatically connect to the proper COM port like it did for me by clicking Connect.
 If not, Options | Serial Port has a pull-down to select the COM port.  Then OK and click Connect.
