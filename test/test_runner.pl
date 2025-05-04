@@ -2,6 +2,15 @@
 use strict;
 use warnings;
 use Device::SerialPort;
+use Time::HiRes qw(usleep);
+use Data::Dumper;
+
+# --- Helper: Timestamp ---
+sub timestamp {
+    my @t = localtime();
+    return sprintf("%04d-%02d-%02d %02d:%02d:%02d",
+        $t[5]+1900, $t[4]+1, $t[3], $t[2], $t[1], $t[0]);
+}
 
 my $total = 0;
 my $passed = 0;
@@ -10,9 +19,14 @@ my $failed = 0;
 # ----- CONFIG -----
 my $port_name = "/dev/tty.usbmodem1443201";
 my $baud = 115200;
-my $test_file = "test_cases.txt";
+my $test_file = "dual_boards.test";
+my $response_timeout = 5;   # seconds
+my $boot_read_iterations = 15;
+
+(my $logfile = $test_file) =~ s/\.test$/.out/;
 # ------------------
 
+# --- Setup serial port ---
 my $port = Device::SerialPort->new($port_name) or die "Cannot open $port_name\n";
 $port->baudrate($baud);
 $port->databits(8);
@@ -21,129 +35,229 @@ $port->stopbits(1);
 $port->read_char_time(0);
 $port->read_const_time(2000); # 2 second read timeout
 
-# --- Read test file ---
+# --- Open log file ---
+open my $logfh, '>', $logfile or die "Cannot open log file $logfile\n";
+
+# --- Parse .test file into linear test cases ---
 open my $fh, '<', $test_file or die "Cannot open $test_file\n";
 
-my %commands;
+my @test_cases;
+
 while (<$fh>) {
     chomp;
-    next if /^\s*$/ || /^#/;
+    next if /^\s*$/ || /^\s*#/;
+
     my ($cmd, $type, @args) = split /\s*\|\s*/;
-    push @{ $commands{$cmd} }, [$type, @args];
+    my $line_number = $.;
+
+    push @test_cases, {
+        cmd => $cmd,
+        type => $type,
+        args => \@args,
+        line => $line_number
+    };
 }
 close $fh;
 
 $port->lookclear();
 
+# --- Boot output capture ---
 print "=== Capturing boot output ===\n";
+print $logfh "=== Capturing boot output ===\n";
+
 my $boot_log = '';
-for (1..15) {  # 15 reads (adjust duration as needed)
+for (1..$boot_read_iterations) {
     my ($count, $chunk) = $port->read(512);
     last unless $count;
     $boot_log .= $chunk;
-    sleep(0.2);  # Pause slightly between reads
+    sleep(0.2);
 }
 
 print "Boot output:\n$boot_log\n";
+print $logfh "Boot output:\n$boot_log\n\n";
 
-# Optional: Check for 'ERROR' or other keywords
 if ($boot_log =~ /(ERROR|FAIL)/i) {
     print "[WARNING] Boot output contains potential error(s)!\n";
+    print $logfh "[WARNING] Boot output contains potential error(s)!\n";
 }
 
 print "=== Starting test cases ===\n\n";
+print $logfh "=== Starting test cases ===\n\n";
 
-# --- Run tests ---
-foreach my $cmd (keys %commands) {
-    print "=== Running command: $cmd ===\n";
-    $port->write("$cmd\r\n");
-    sleep(1);  # Allow firmware time to respond
+# --- Run each test case line by line ---
+foreach my $test (@test_cases) {
 
-    # --- Read response (multi-line support) ---
+    my $cmd = $test->{cmd};
+    my $type = $test->{type};
+    my @args = @{ $test->{args} };
+    my $line = $test->{line};
+    my $ts = timestamp();
+
+    print "=== $ts  line $line  '$cmd'\n";
+    print $logfh "$ts  line $line  '$cmd'\n";
+
     my $response = '';
-    for (1..10) {  # Read up to 10 chunks (adjust as needed)
+
+    # --- If sleep, handle directly ---
+    if ($type eq 'sleep') {
+        my $duration_ms = $args[0] || 0;
+        my $comment = $args[1] || '';
+        print "[INFO] Sleeping for $duration_ms ms. $comment\n";
+        print $logfh "[INFO] Sleeping for $duration_ms ms. $comment\n";
+        usleep($duration_ms * 1000);
+        $total++;
+        $passed++;
+        print "\n";
+        print $logfh "\n";
+        next;
+    }
+
+    # --- Send command ---
+    $port->write("$cmd\r\n");
+    usleep(100_000);  # 100ms delay
+
+    # --- Read response ---
+    my $start_time = time();
+
+    while (time() - $start_time < $response_timeout) {
         my ($count, $chunk) = $port->read(512);
-        last unless $count;
-        $response .= $chunk;
-        last if $chunk =~ /Scan complete|pins complete|> $/;  # crude end of response detection
+        if ($count) {
+            $response .= $chunk;
+            if ($chunk =~ /Scan complete|pins complete|> $/) {
+                last;
+            }
+        } else {
+            usleep(200_000);  # 200ms pause
+        }
     }
 
     $response ||= '';
-    print "Response:\n$response\n";
 
+    print "Command: $cmd\n";
+    print "Response:\n$response\n";
+    print $logfh "Command: $cmd\n";
+    print $logfh "Response:\n$response\n\n";
+
+    # --- Find I2C addresses for this response ---
     my @found_i2c = ($response =~ /Found device at address (\d+)/g);
     my %found_i2c_map = map { $_ => 1 } @found_i2c;
 
-    foreach my $test (@{ $commands{$cmd} }) {
-        my ($type, @args) = @$test;
+    ### --- Evaluate the test type ---
 
-        if ($type eq 'contains') {
-			$total++;
-            my $text = $args[0];
-            if ($response =~ /\Q$text\E/) {
-                print "[PASS] contains '$text'\n";
-				$passed++;
-            } else {
-                print "[FAIL] missing '$text'\n";
-				$failed++;
-            }
+    if ($type eq 'contains') {
+        $total++;
+        my $text = $args[0];
+        if ($response =~ /\Q$text\E/) {
+            print "[PASS] contains '$text'\n";
+            print $logfh "[PASS] contains '$text'\n";
+            $passed++;
+        } else {
+            print "[FAIL] missing '$text'\n";
+            print $logfh "[FAIL] missing '$text'\n";
+            $failed++;
         }
-        elsif ($type eq 'validate') {
-			$total++;
-            my ($pin, $name, $dir, $state) = @args;
-#            my $pattern = sprintf('%s\\s+%s\\s+%s\\s+%s', $pin, $name, quotemeta($dir), $state);
-			my $pattern = qr/\b$pin\s+$name\s+\Q$dir\E\s+$state\b/;
+    }
+    elsif ($type eq 'capture') {
+        $total++;
+        my $regex = $args[0];
+        if ($response =~ /$regex/) {
+            print "[PASS] captured: $1\n";
+            print $logfh "[PASS] captured: $1\n";
+            $passed++;
+        } else {
+            print "[FAIL] could not capture using '$regex'\n";
+            print $logfh "[FAIL] could not capture using '$regex'\n";
+            $failed++;
+        }
+    }
+    elsif ($type eq 'validate_i2c') {
+        $total++;
+        my $expected = $args[0];
+        if ($found_i2c_map{$expected}) {
+            print "[PASS] found I2C address $expected\n";
+            print $logfh "[PASS] found I2C address $expected\n";
+            $passed++;
+        } else {
+            my $found_list = join(", ", sort keys %found_i2c_map) || "none";
+            print "[FAIL] I2C address $expected not found. Found addresses: $found_list\n";
+            print $logfh "[FAIL] I2C address $expected not found. Found addresses: $found_list\n";
+            $failed++;
+        }
+    }
+    elsif ($type eq 'validate_i2c_count') {
+        $total++;
+        my $expected = $args[0];
+        my $found = scalar @found_i2c;
+        if ($found >= $expected) {
+            print "[PASS] found $found I2C devices (minimum expected $expected)\n";
+            print $logfh "[PASS] found $found I2C devices (minimum expected $expected)\n";
+            $passed++;
+        } else {
+            my $found_list = join(", ", sort keys %found_i2c_map) || "none";
+            print "[FAIL] only $found I2C devices found, expected at least $expected. Found addresses: $found_list\n";
+            print $logfh "[FAIL] only $found I2C devices found, expected at least $expected. Found addresses: $found_list\n";
+            $failed++;
+        }
+    }
+    elsif ($type eq 'read_pin') {
+        $total++;
+        my ($pin, $expected_value, $expected_dir) = @args;
+        my $pattern = qr/(Input|Output)\s+Pin\s+$pin\s+slot\s+\d+\s+\(.*?\)\s+=\s+(\d)/i;
+        if ($response =~ /$pattern/) {
+            my ($direction, $value) = ($1, $2);
+            my $pass = 1;
 
-			if ($response =~ /$pattern/) {
-				print "[PASS] validate pin $pin $name $dir $state\n";
-				$passed++;
-			} else {
-				print "[FAIL] pin $pin $name not matching $dir $state\n";
-				$failed++;
-			}
+            if (lc($direction) ne lc($expected_dir)) {
+                print "[FAIL] pin $pin direction mismatch: expected $expected_dir, got $direction\n";
+                print $logfh "[FAIL] pin $pin direction mismatch: expected $expected_dir, got $direction\n";
+                $pass = 0;
+            }
+            if ($value ne $expected_value) {
+                print "[FAIL] read pin $pin = $value (expected $expected_value)\n";
+                print $logfh "[FAIL] read pin $pin = $value (expected $expected_value)\n";
+                $pass = 0;
+            }
 
-        }
-        elsif ($type eq 'capture') {
-			$total++;
-            my $regex = $args[0];
-            if ($response =~ /$regex/) {
-                print "[PASS] captured: $1\n";
-				$passed++;
+            if ($pass) {
+                print "[PASS] read pin $pin = $expected_value [$expected_dir]\n";
+                print $logfh "[PASS] read pin $pin = $expected_value [$expected_dir]\n";
+                $passed++;
             } else {
-                print "[FAIL] could not capture using '$regex'\n";
-				$failed++;
+                $failed++;
             }
+        } else {
+            print "[FAIL] could not find read value for pin $pin\n";
+            print $logfh "[FAIL] could not find read value for pin $pin\n";
+            $failed++;
         }
-        elsif ($type eq 'validate_i2c') {
-			$total++;
-            my $expected = $args[0];
-            if ($found_i2c_map{$expected}) {
-                print "[PASS] found I2C address $expected\n";
-				$passed++;
+    }
+    elsif ($type eq 'write_pin') {
+        $total++;
+        my ($pin, $value) = @args;
+        my $pattern = qr/Wrote\s+$value\s+to\s+pin\s+#\s+$pin\s+slot\s+\d+\s+\(.*?\)/i;
+        if ($response =~ /$pattern/) {
+            if ($response =~ /Output\s+Pin\s+$pin\b/i) {
+                print "[PASS] write pin $pin $value confirmed (Output)\n";
+                print $logfh "[PASS] write pin $pin $value confirmed (Output)\n";
+                $passed++;
             } else {
-                print "[FAIL] I2C address $expected not found\n";
-				$failed++;
+                print "[FAIL] write pin $pin $value confirmed, but no Output pin found\n";
+                print $logfh "[FAIL] write pin $pin $value confirmed, but no Output pin found\n";
+                $failed++;
             }
+        } else {
+            print "[FAIL] write pin $pin $value not confirmed\n";
+            print $logfh "[FAIL] write pin $pin $value not confirmed\n";
+            $failed++;
         }
-        elsif ($type eq 'validate_i2c_count') {
-			$total++;
-            my $expected = $args[0];
-            my $found = scalar @found_i2c;
-            if ($found >= $expected) {
-                print "[PASS] found $found I2C devices (minimum expected $expected)\n";
-				$passed++;
-            } else {
-                print "[FAIL] only $found I2C devices found, expected at least $expected\n";
-				$failed++;
-            }
-        }
-        else {
-            print "[WARN] Unknown test type '$type'\n";
-			last;
-        }
+    }
+    else {
+        print "[WARN] Unknown test type '$type' on line $line\n";
+        print $logfh "[WARN] Unknown test type '$type' on line $line\n";
     }
 
     print "\n";
+    print $logfh "\n";
 }
 
 $port->close;
@@ -153,10 +267,17 @@ print "Total tests: $total\n";
 print "Passed:      $passed\n";
 print "Failed:      $failed\n";
 
+print $logfh "\n=== TEST SUMMARY ===\n";
+print $logfh "Total tests: $total\n";
+print $logfh "Passed:      $passed\n";
+print $logfh "Failed:      $failed\n";
+
 if ($failed > 0) {
     print "Overall result: FAIL\n";
+    print $logfh "Overall result: FAIL\n";
 } else {
     print "Overall result: PASS\n";
+    print $logfh "Overall result: PASS\n";
 }
 
-
+close $logfh;

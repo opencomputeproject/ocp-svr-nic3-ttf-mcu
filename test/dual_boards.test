@@ -1,0 +1,38 @@
+# --- VERSION CHECK ---
+vers | contains | Firmware version 1.0.8
+vers | capture | Firmware version 1.0.8 built on (.*)
+
+# --- SLOT STATUS CHECK ---
+slot | contains | Current slot selected is 1
+
+# --- POWER STATUS CHECK ---
+power status | contains | Status: card in slot 1 is powered down
+
+# --- EEPROM SLOT 1 ---
+eeprom show | contains | FRU EEPROM found at SMB address 0x50 in slot 1
+
+# --- POWER UP CARD 1 ---
+power up card | contains | Power up sequence complete
+sleep | 500 | wait for power to come up
+read 1 | read_pin | 1 | 1 | Output
+read 9 | read_pin | 9 | 1 | Output
+
+# --- SLOT 2 CHANGE AND CHECK ---
+slot 2 | contains | Slot changed to 2
+slot 2 | validate_i2c | 82
+slot 2 | validate_i2c | 112
+slot 2 | validate_i2c_count | 2
+
+# --- POWER STATUS CHECK ---
+power status | contains | Status: card in slot 2 is powered down
+power up card | contains | Power up sequence complete
+sleep | 500 | wait for card to power up
+power status | contains | Status: card in slot 2 is powered up
+
+read 13 | read_pin | 13 | 1 | Output
+read 41 | read_pin | 41 | 1 | Output
+
+# --- SLOT 1 CHANGE AND CHECK ---
+slot 1 | contains | Slot changed to 1
+slot 1 | validate_i2c | 80
+slot 1 | validate_i2c_count | 2
