@@ -13,7 +13,7 @@ eeprom show | contains | FRU EEPROM found at SMB address 0x50 in slot 1
 
 # --- POWER UP CARD 1 ---
 power up card | contains | Power up sequence complete
-sleep | 500 | wait for power to come up
+sleep | sleep | 500 | wait for power to come up
 read 1 | read_pin | 1 | 1 | Output
 read 9 | read_pin | 9 | 1 | Output
 
@@ -26,7 +26,7 @@ slot 2 | validate_i2c_count | 2
 # --- POWER STATUS CHECK ---
 power status | contains | Status: card in slot 2 is powered down
 power up card | contains | Power up sequence complete
-sleep | 500 | wait for card to power up
+sleep | sleep | 500 | wait for card to power up
 power status | contains | Status: card in slot 2 is powered up
 
 read 13 | read_pin | 13 | 1 | Output

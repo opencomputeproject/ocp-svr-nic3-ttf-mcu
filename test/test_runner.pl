@@ -93,25 +93,30 @@ foreach my $test (@test_cases) {
     my $line = $test->{line};
     my $ts = timestamp();
 
-    print "=== $ts  line $line  '$cmd'\n";
-    print $logfh "$ts  line $line  '$cmd'\n";
-
     my $response = '';
 
     # --- If sleep, handle directly ---
-    if ($type eq 'sleep') {
-        my $duration_ms = $args[0] || 0;
-        my $comment = $args[1] || '';
-        print "[INFO] Sleeping for $duration_ms ms. $comment\n";
-        print $logfh "[INFO] Sleeping for $duration_ms ms. $comment\n";
-        usleep($duration_ms * 1000);
-        $total++;
-        $passed++;
-        print "\n";
-        print $logfh "\n";
-        next;
-    }
+	if ($cmd eq 'sleep') {
 
+		my $duration_ms = $args[0] || 0;
+		my $comment = $args[1] || '';
+
+		print "[INFO] Sleeping for $duration_ms ms. $comment\n";
+		print $logfh "[INFO] Sleeping for $duration_ms ms. $comment\n";
+		usleep($duration_ms * 1000);
+
+		$total++;
+		$passed++;
+
+		print "\n";
+		print $logfh "\n";
+		next;
+	}
+
+	my $cmd_args = $cmd; # join(' ', $cmd, @args);
+	print "$ts [SENT] $line '$cmd_args'\n";
+	print $logfh "$ts [SENT] $line '$cmd_args'\n";
+	
     # --- Send command ---
     $port->write("$cmd\r\n");
     usleep(100_000);  # 100ms delay
@@ -133,10 +138,27 @@ foreach my $test (@test_cases) {
 
     $response ||= '';
 
-    print "Command: $cmd\n";
-    print "Response:\n$response\n";
-    print $logfh "Command: $cmd\n";
-    print $logfh "Response:\n$response\n\n";
+	my $ts2 = timestamp();
+
+	# Remove echoed command (first line matching the command itself)
+#	$response =~ s/^[\r\n]*\Q$cmd\E\s*[\r\n]+//mi;
+#	$response =~ s/^(?:.*?>\s*)?\Q$cmd\E\s*[\r\n]+//mig;
+#	my $prefix = substr($cmd, 0, 3);
+#	$response =~ s/^(?:.*?>\s*)?\Q$prefix\E.*[\r\n]+//mig;
+	# Remove the first line — assumed to be the (possibly garbled) echoed command
+	$response =~ s/^[^\r\n]*[\r\n]+//;
+
+	# Remove prompt lines eg dsff[1]> or dsff[2]>
+	$response =~ s/^dsff\[\d+\]>\s*//mg;
+
+	# Sanitize response for one-line logging
+	(my $response_oneline = $response) =~ s/[\r\n]+/ /g;
+	$response_oneline =~ s/\s+/ /g;  # Collapse multiple spaces
+
+	my $ts_resp = timestamp();
+	print "$ts_resp [RECV] $response_oneline\n";
+	print $logfh "$ts_resp [RECV] $response_oneline\n";
+
 
     # --- Find I2C addresses for this response ---
     my @found_i2c = ($response =~ /Found device at address (\d+)/g);
@@ -148,12 +170,12 @@ foreach my $test (@test_cases) {
         $total++;
         my $text = $args[0];
         if ($response =~ /\Q$text\E/) {
-            print "[PASS] contains '$text'\n";
+            print "$ts2 [PASS] contains '$text'\n";
             print $logfh "[PASS] contains '$text'\n";
             $passed++;
         } else {
-            print "[FAIL] missing '$text'\n";
-            print $logfh "[FAIL] missing '$text'\n";
+            print "$ts2 [FAIL] missing '$text'\n";
+            print $logfh "$ts2 [FAIL] missing '$text'\n";
             $failed++;
         }
     }
@@ -161,12 +183,12 @@ foreach my $test (@test_cases) {
         $total++;
         my $regex = $args[0];
         if ($response =~ /$regex/) {
-            print "[PASS] captured: $1\n";
-            print $logfh "[PASS] captured: $1\n";
+            print "$ts2 [PASS] captured: $1\n";
+            print $logfh "$ts2 [PASS] captured: $1\n";
             $passed++;
         } else {
-            print "[FAIL] could not capture using '$regex'\n";
-            print $logfh "[FAIL] could not capture using '$regex'\n";
+            print "$ts2 [FAIL] could not capture using '$regex'\n";
+            print $logfh "$ts2 [FAIL] could not capture using '$regex'\n";
             $failed++;
         }
     }
@@ -174,13 +196,13 @@ foreach my $test (@test_cases) {
         $total++;
         my $expected = $args[0];
         if ($found_i2c_map{$expected}) {
-            print "[PASS] found I2C address $expected\n";
-            print $logfh "[PASS] found I2C address $expected\n";
+            print "$ts2 [PASS] found I2C address $expected\n";
+            print $logfh "$ts2 [PASS] found I2C address $expected\n";
             $passed++;
         } else {
             my $found_list = join(", ", sort keys %found_i2c_map) || "none";
-            print "[FAIL] I2C address $expected not found. Found addresses: $found_list\n";
-            print $logfh "[FAIL] I2C address $expected not found. Found addresses: $found_list\n";
+            print "$ts2 [FAIL] I2C address $expected not found. Found addresses: $found_list\n";
+            print $logfh "$ts2 [FAIL] I2C address $expected not found. Found addresses: $found_list\n";
             $failed++;
         }
     }
@@ -189,13 +211,13 @@ foreach my $test (@test_cases) {
         my $expected = $args[0];
         my $found = scalar @found_i2c;
         if ($found >= $expected) {
-            print "[PASS] found $found I2C devices (minimum expected $expected)\n";
-            print $logfh "[PASS] found $found I2C devices (minimum expected $expected)\n";
+            print "$ts2 [PASS] found $found I2C devices (minimum expected $expected)\n";
+            print $logfh "$ts2 [PASS] found $found I2C devices (minimum expected $expected)\n";
             $passed++;
         } else {
             my $found_list = join(", ", sort keys %found_i2c_map) || "none";
-            print "[FAIL] only $found I2C devices found, expected at least $expected. Found addresses: $found_list\n";
-            print $logfh "[FAIL] only $found I2C devices found, expected at least $expected. Found addresses: $found_list\n";
+            print "$ts2 [FAIL] only $found I2C devices found, expected at least $expected. Found addresses: $found_list\n";
+            print $logfh "$ts2 [FAIL] only $found I2C devices found, expected at least $expected. Found addresses: $found_list\n";
             $failed++;
         }
     }
@@ -208,26 +230,26 @@ foreach my $test (@test_cases) {
             my $pass = 1;
 
             if (lc($direction) ne lc($expected_dir)) {
-                print "[FAIL] pin $pin direction mismatch: expected $expected_dir, got $direction\n";
-                print $logfh "[FAIL] pin $pin direction mismatch: expected $expected_dir, got $direction\n";
+                print "$ts2 [FAIL] pin $pin direction mismatch: expected $expected_dir, got $direction\n";
+                print $logfh "$ts2 [FAIL] pin $pin direction mismatch: expected $expected_dir, got $direction\n";
                 $pass = 0;
             }
             if ($value ne $expected_value) {
-                print "[FAIL] read pin $pin = $value (expected $expected_value)\n";
-                print $logfh "[FAIL] read pin $pin = $value (expected $expected_value)\n";
+                print "$ts2 [FAIL] read pin $pin = $value (expected $expected_value)\n";
+                print $logfh "$ts2 [FAIL] read pin $pin = $value (expected $expected_value)\n";
                 $pass = 0;
             }
 
             if ($pass) {
-                print "[PASS] read pin $pin = $expected_value [$expected_dir]\n";
-                print $logfh "[PASS] read pin $pin = $expected_value [$expected_dir]\n";
+                print "$ts2 [PASS] read pin $pin = $expected_value [$expected_dir]\n";
+                print $logfh "$ts2 [PASS] read pin $pin = $expected_value [$expected_dir]\n";
                 $passed++;
             } else {
                 $failed++;
             }
         } else {
-            print "[FAIL] could not find read value for pin $pin\n";
-            print $logfh "[FAIL] could not find read value for pin $pin\n";
+            print "$ts2 [FAIL] could not find read value for pin $pin\n";
+            print $logfh "$ts2 [FAIL] could not find read value for pin $pin\n";
             $failed++;
         }
     }
@@ -237,23 +259,23 @@ foreach my $test (@test_cases) {
         my $pattern = qr/Wrote\s+$value\s+to\s+pin\s+#\s+$pin\s+slot\s+\d+\s+\(.*?\)/i;
         if ($response =~ /$pattern/) {
             if ($response =~ /Output\s+Pin\s+$pin\b/i) {
-                print "[PASS] write pin $pin $value confirmed (Output)\n";
-                print $logfh "[PASS] write pin $pin $value confirmed (Output)\n";
+                print "$ts2 [PASS] write pin $pin $value confirmed (Output)\n";
+                print $logfh "$ts2 [PASS] write pin $pin $value confirmed (Output)\n";
                 $passed++;
             } else {
-                print "[FAIL] write pin $pin $value confirmed, but no Output pin found\n";
-                print $logfh "[FAIL] write pin $pin $value confirmed, but no Output pin found\n";
+                print "$ts2 [FAIL] write pin $pin $value confirmed, but no Output pin found\n";
+                print $logfh "$ts2 [FAIL] write pin $pin $value confirmed, but no Output pin found\n";
                 $failed++;
             }
         } else {
-            print "[FAIL] write pin $pin $value not confirmed\n";
-            print $logfh "[FAIL] write pin $pin $value not confirmed\n";
+            print "$ts2 [FAIL] write pin $pin $value not confirmed\n";
+            print $logfh "$ts2 [FAIL] write pin $pin $value not confirmed\n";
             $failed++;
         }
     }
     else {
-        print "[WARN] Unknown test type '$type' on line $line\n";
-        print $logfh "[WARN] Unknown test type '$type' on line $line\n";
+        print "$ts2 [WARN] Unknown test type '$type' on line $line\n";
+        print $logfh "$ts2 [WARN] Unknown test type '$type' on line $line\n";
     }
 
     print "\n";
