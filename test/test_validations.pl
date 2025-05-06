@@ -46,9 +46,10 @@ sub validate_i2c_count
     # Parse I2C addresses from response
     my @found_i2c = ($response =~ /Found device at address (\d+)/g);
     my $found = scalar @found_i2c;
+
     # Parse I2C addresses from response
     my %found_i2c_map;
-    while ( $response =~ /Found device at address (\d+)/g )
+    while ( $response =~ /Found device at address (\d+)/g)
     {
         $found_i2c_map{$1} = 1;
     }
