@@ -9,12 +9,10 @@ use FindBin;
 use lib $FindBin::Bin;   # Add current directory to module search path
 require "test_validations.pl";
 
-# --- Helper: Timestamp ---
-sub timestamp {
-    my @t = localtime();
-    return sprintf("%04d-%02d-%02d %02d:%02d:%02d",
-        $t[5]+1900, $t[4]+1, $t[3], $t[2], $t[1], $t[0]);
-}
+no warnings "experimental::smartmatch";
+
+use constant PASS => 1;
+use constant FAIL => 0;
 
 my $total = 0;
 my $passed = 0;
@@ -24,6 +22,7 @@ my $continuation = 0;
 my $response_oneline;
 my $response;
 our $ts;
+my $logfh;
 
 # ----- CONFIG -----
 my $port_name = "/dev/tty.usbmodem1443201";
@@ -32,6 +31,31 @@ my $test_file = "dual_boards.test";
 my $response_timeout = 5;   # seconds
 my $boot_read_iterations = 15;
 (my $logfile = $test_file) =~ s/\.test$/.out/;
+
+# --- Helper: Timestamp ---
+sub timestamp {
+    my @t = localtime();
+    return sprintf("%04d-%02d-%02d %02d:%02d:%02d",
+        $t[5]+1900, $t[4]+1, $t[3], $t[2], $t[1], $t[0]);
+}
+
+sub logTestResult 
+{
+    my ($result, $message) = @_;
+    if ($result) {
+        print "$ts [PASS] $message\n";
+        print $logfh "$ts [PASS] $message\n";
+        $passed++;
+    } else {
+        print "$ts [FAIL] $message\n";
+        print $logfh "$ts [FAIL] $message\n";
+        $failed++;
+    }
+    print "\n";
+}
+
+# create a ref to the logger for the validation subroutines
+my $logref = \&logTestResult;
 
 # --- Setup serial port ---
 my $port = Device::SerialPort->new($port_name) or die "Cannot open $port_name\n";
@@ -43,7 +67,7 @@ $port->read_char_time(0);
 $port->read_const_time(2000); # 2 second read timeout
 
 # --- Open log file ---
-open my $logfh, '>', $logfile or die "Cannot open log file $logfile\n";
+open $logfh, '>', $logfile or die "Cannot open log file $logfile\n";
 
 # --- Parse .test file into linear test cases ---
 open my $fh, '<', $test_file or die "Cannot open $test_file\n";
@@ -188,37 +212,22 @@ foreach my $test (@test_cases)
 		{
 			$total++;
 			my $text = $args[0];
-			if ($response =~ /\Q$text\E/) {
-				print "$ts [PASS] contains '$text'\n";
-				print $logfh "[PASS] contains '$text'\n";
-				$passed++;
-			} else {
-				print "$ts [FAIL] missing '$text'\n";
-				print $logfh "$ts [FAIL] missing '$text'\n";
-				$failed++;
-			}
+			($response =~ /\Q$text\E/) ? logTestResult(PASS, "response contains '$text'") : logTestResult(FAIL, "response missing '$text'");
 		}
 
 		when ('capture') 
 		{
 			$total++;
 			my $regex = $args[0];
-			if ($response =~ /$regex/) {
-				print "$ts [PASS] captured: $1\n";
-				print $logfh "$ts [PASS] captured: $1\n";
-				$passed++;
-			} else {
-				print "$ts [FAIL] could not capture using '$regex'\n";
-				print $logfh "$ts [FAIL] could not capture using '$regex'\n";
-				$failed++;
-			}
+			($response =~ /$regex/) ? logTestResult(PASS, "captured '$1'") : logTestResult(FAIL, "could not capture using '$regex'");
 		}
 
 		when (/^(\w+)\(\)$/) 
 		{
-			# Generic subroutine validation
-			my $subroutine = $1;  # extract subroutine name without ()
-			my ($expected) = @args;
+			# Generic subroutine validation setup
+			# NOTE: Subroutines report pass/fail status themselves
+			my $subroutine = $1;  			# extract subroutine name without ()
+			my ($expected) = @args;			# pass validation arg(s) to script flattened
 
 			$total++;
 
@@ -228,15 +237,15 @@ foreach my $test (@test_cases)
 
 				$TestValidations::ts = $ts;
 				$TestValidations::logfh = $logfh;
+				$TestValidations::logger = $logref;
 
+				# validation subroutines don't update metrics but do log test results
 				my $result = TestValidations->$subroutine($response_oneline, $expected);
 				$result ? $passed++ : $failed++;
 			} 
 			else 
 			{
-				print "$ts [FAIL] Unknown validation subroutine '$subroutine()'\n";
-				print $logfh "$ts [FAIL] Unknown validation subroutine '$subroutine()'\n";
-				$failed++;
+				logTestResult(FAIL, "Unknown validation subroutine '$subroutine()'");
 			}
 		}
 
@@ -245,32 +254,26 @@ foreach my $test (@test_cases)
 			$total++;
 			my ($pin, $expected_value, $expected_dir) = @args;
 			my $pattern = qr/(Input|Output)\s+Pin\s+$pin\s+slot\s+\d+\s+\(.*?\)\s+=\s+(\d)/i;
-			if ($response =~ /$pattern/) {
+			if ($response =~ /$pattern/) 
+			{
 				my ($direction, $value) = ($1, $2);
-				my $pass = 1;
 
-				if (lc($direction) ne lc($expected_dir)) {
-					print "$ts [FAIL] pin $pin direction mismatch: expected $expected_dir, got $direction\n";
-					print $logfh "$ts [FAIL] pin $pin direction mismatch: expected $expected_dir, got $direction\n";
-					$pass = 0;
+				if (lc($direction) ne lc($expected_dir)) 
+				{
+					logTestResult(FAIL, "pin $pin direction mismatch: expected $expected_dir, got $direction");
 				}
-				if ($value ne $expected_value) {
-					print "$ts [FAIL] read pin $pin = $value (expected $expected_value)\n";
-					print $logfh "$ts [FAIL] read pin $pin = $value (expected $expected_value)\n";
-					$pass = 0;
+				elsif ($value ne $expected_value) 
+				{
+					logTestResult(FAIL, "read pin $pin = $value (expected $expected_value)");
 				}
-
-				if ($pass) {
-					print "$ts [PASS] read pin $pin = $expected_value [$expected_dir]\n";
-					print $logfh "$ts [PASS] read pin $pin = $expected_value [$expected_dir]\n";
-					$passed++;
-				} else {
-					$failed++;
+				else
+				{
+					logTestResult(PASS, "read pin $pin = $expected_value [$expected_dir]");
 				}
-			} else {
-				print "$ts [FAIL] could not find read value for pin $pin\n";
-				print $logfh "$ts [FAIL] could not find read value for pin $pin\n";
-				$failed++;
+			} 
+			else 
+			{
+				logTestResult(FAIL, "could not read value for pin $pin");
 			}
 		}
 
@@ -279,27 +282,26 @@ foreach my $test (@test_cases)
 			$total++;
 			my ($pin, $value) = @args;
 			my $pattern = qr/Wrote\s+$value\s+to\s+pin\s+#\s+$pin\s+slot\s+\d+\s+\(.*?\)/i;
-			if ($response =~ /$pattern/) {
-				if ($response =~ /Output\s+Pin\s+$pin\b/i) {
-					print "$ts [PASS] write pin $pin $value confirmed (Output)\n";
-					print $logfh "$ts [PASS] write pin $pin $value confirmed (Output)\n";
-					$passed++;
-				} else {
-					print "$ts [FAIL] write pin $pin $value confirmed, but no Output pin found\n";
-					print $logfh "$ts [FAIL] write pin $pin $value confirmed, but no Output pin found\n";
-					$failed++;
+			if ($response =~ /$pattern/) 
+			{
+				if ($response =~ /Output\s+Pin\s+$pin\b/i) 
+				{
+					logTestResult(PASS, "write pin $pin $value confirmed (Output)");
+				} 
+				else 
+				{
+					logTestResult(FAIL, "write pin $pin $value confirmed, but no pin direction found");
 				}
-			} else {
-				print "$ts [FAIL] write pin $pin $value not confirmed\n";
-				print $logfh "$ts [FAIL] write pin $pin $value not confirmed\n";
-				$failed++;
+			} 
+			else 
+			{
+				logTestResult(FAIL, "write pin $pin $value not confirmed");
 			}
 		}
 
 		default 
 		{
-			print "$ts [WARN] Unknown test type '$type' on line $line\n";
-			print $logfh "$ts [WARN] Unknown test type '$type' on line $line\n";
+			logTestResult(FAIL, "Unknown test type '$type' on line $line");
 		}
 	}
 
@@ -309,9 +311,9 @@ foreach my $test (@test_cases)
 $port->close;
 
 print "\n=== TEST SUMMARY ===\n";
-print "Total tests: $total\n";
-print "Passed:      $passed\n";
-print "Failed:      $failed\n";
+print "Total tests:\t$total\n";
+print "Passed:      \t$passed\n";
+print "Failed:      \t$failed\n";
 
 print $logfh "\n=== TEST SUMMARY ===\n";
 print $logfh "Total tests: $total\n";

@@ -7,6 +7,7 @@ use Data::Dumper;
 # --- These will be set by the test runner ---
 our $ts;
 our $logfh;
+our $logger;
 
 sub validate_i2c 
 {
@@ -21,17 +22,15 @@ sub validate_i2c
         $found_i2c_map{$1} = 1;
     }
 
-    if ($found_i2c_map{$expected}) 
+    if ($found_i2c_map{$expected})
 	{
-        print "$ts [PASS] found I2C address '$expected'\n";
-        print $logfh "$ts [PASS] found I2C address '$expected'\n";
+		$logger->(1, "found I2C address '$expected'");
         $rc = 1;
     } 
 	else 
 	{
         my $found_list = join(", ", sort keys %found_i2c_map) || "none";
-        print "$ts [FAIL] I2C address '$expected' not found. Found addresses: '$found_list'\n";
-        print $logfh "$ts [FAIL] I2C address '$expected' not found. Found addresses: '$found_list'\n";
+		$logger->(0, "I2C address '$expected' not found. Devices found: '$found_list'");
         $rc = 0;
     }
 
@@ -53,7 +52,7 @@ sub validate_i2c_count
     {
         $found_i2c_map{$1} = 1;
     }
-	
+
     if ($found >= $expected) 
 	{
         print "$ts [PASS] found $found I2C devices (minimum expected $expected)\n";
