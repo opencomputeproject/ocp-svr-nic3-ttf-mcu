@@ -4,6 +4,7 @@ use warnings;
 use Device::SerialPort;
 use Time::HiRes qw(usleep);
 use Data::Dumper;
+use feature 'switch';
 use FindBin;
 use lib $FindBin::Bin;   # Add current directory to module search path
 require "test_validations.pl";
@@ -181,116 +182,128 @@ foreach my $test (@test_cases)
 
     ### --- Evaluate the test type ---
 
-    if ($type eq 'contains') {
-        $total++;
-        my $text = $args[0];
-        if ($response =~ /\Q$text\E/) {
-            print "$ts [PASS] contains '$text'\n";
-            print $logfh "[PASS] contains '$text'\n";
-            $passed++;
-        } else {
-            print "$ts [FAIL] missing '$text'\n";
-            print $logfh "$ts [FAIL] missing '$text'\n";
-            $failed++;
-        }
-    }
-    elsif ($type eq 'capture') {
-        $total++;
-        my $regex = $args[0];
-        if ($response =~ /$regex/) {
-            print "$ts [PASS] captured: $1\n";
-            print $logfh "$ts [PASS] captured: $1\n";
-            $passed++;
-        } else {
-            print "$ts [FAIL] could not capture using '$regex'\n";
-            print $logfh "$ts [FAIL] could not capture using '$regex'\n";
-            $failed++;
-        }
-    }
-	elsif ($type =~ /^(\w+)\(\)$/) {
-		# Generic subroutine validation
-		my $subroutine = $1;  # extract subroutine name without ()
-		my ($expected) = @args;
-
-		$total++;
-
-		if (TestValidations->can($subroutine)) 
+	given ($type) 
+	{
+		when ('contains') 
 		{
-			no warnings 'once';
+			$total++;
+			my $text = $args[0];
+			if ($response =~ /\Q$text\E/) {
+				print "$ts [PASS] contains '$text'\n";
+				print $logfh "[PASS] contains '$text'\n";
+				$passed++;
+			} else {
+				print "$ts [FAIL] missing '$text'\n";
+				print $logfh "$ts [FAIL] missing '$text'\n";
+				$failed++;
+			}
+		}
 
-			$TestValidations::ts = $ts;
-			$TestValidations::logfh = $logfh;
-
-			my $result = TestValidations->$subroutine($response_oneline, $expected);
-			$result ? $passed++ : $failed++;
-		} 
-		else 
+		when ('capture') 
 		{
-			print "$ts [FAIL] Unknown validation subroutine '$subroutine()'\n";
-			print $logfh "$ts [FAIL] Unknown validation subroutine '$subroutine()'\n";
-			$failed++;
+			$total++;
+			my $regex = $args[0];
+			if ($response =~ /$regex/) {
+				print "$ts [PASS] captured: $1\n";
+				print $logfh "$ts [PASS] captured: $1\n";
+				$passed++;
+			} else {
+				print "$ts [FAIL] could not capture using '$regex'\n";
+				print $logfh "$ts [FAIL] could not capture using '$regex'\n";
+				$failed++;
+			}
+		}
+
+		when (/^(\w+)\(\)$/) 
+		{
+			# Generic subroutine validation
+			my $subroutine = $1;  # extract subroutine name without ()
+			my ($expected) = @args;
+
+			$total++;
+
+			if (TestValidations->can($subroutine)) 
+			{
+				no warnings 'once';
+
+				$TestValidations::ts = $ts;
+				$TestValidations::logfh = $logfh;
+
+				my $result = TestValidations->$subroutine($response_oneline, $expected);
+				$result ? $passed++ : $failed++;
+			} 
+			else 
+			{
+				print "$ts [FAIL] Unknown validation subroutine '$subroutine()'\n";
+				print $logfh "$ts [FAIL] Unknown validation subroutine '$subroutine()'\n";
+				$failed++;
+			}
+		}
+
+		when ('read_pin') 
+		{
+			$total++;
+			my ($pin, $expected_value, $expected_dir) = @args;
+			my $pattern = qr/(Input|Output)\s+Pin\s+$pin\s+slot\s+\d+\s+\(.*?\)\s+=\s+(\d)/i;
+			if ($response =~ /$pattern/) {
+				my ($direction, $value) = ($1, $2);
+				my $pass = 1;
+
+				if (lc($direction) ne lc($expected_dir)) {
+					print "$ts [FAIL] pin $pin direction mismatch: expected $expected_dir, got $direction\n";
+					print $logfh "$ts [FAIL] pin $pin direction mismatch: expected $expected_dir, got $direction\n";
+					$pass = 0;
+				}
+				if ($value ne $expected_value) {
+					print "$ts [FAIL] read pin $pin = $value (expected $expected_value)\n";
+					print $logfh "$ts [FAIL] read pin $pin = $value (expected $expected_value)\n";
+					$pass = 0;
+				}
+
+				if ($pass) {
+					print "$ts [PASS] read pin $pin = $expected_value [$expected_dir]\n";
+					print $logfh "$ts [PASS] read pin $pin = $expected_value [$expected_dir]\n";
+					$passed++;
+				} else {
+					$failed++;
+				}
+			} else {
+				print "$ts [FAIL] could not find read value for pin $pin\n";
+				print $logfh "$ts [FAIL] could not find read value for pin $pin\n";
+				$failed++;
+			}
+		}
+
+		when ('write_pin') 
+		{
+			$total++;
+			my ($pin, $value) = @args;
+			my $pattern = qr/Wrote\s+$value\s+to\s+pin\s+#\s+$pin\s+slot\s+\d+\s+\(.*?\)/i;
+			if ($response =~ /$pattern/) {
+				if ($response =~ /Output\s+Pin\s+$pin\b/i) {
+					print "$ts [PASS] write pin $pin $value confirmed (Output)\n";
+					print $logfh "$ts [PASS] write pin $pin $value confirmed (Output)\n";
+					$passed++;
+				} else {
+					print "$ts [FAIL] write pin $pin $value confirmed, but no Output pin found\n";
+					print $logfh "$ts [FAIL] write pin $pin $value confirmed, but no Output pin found\n";
+					$failed++;
+				}
+			} else {
+				print "$ts [FAIL] write pin $pin $value not confirmed\n";
+				print $logfh "$ts [FAIL] write pin $pin $value not confirmed\n";
+				$failed++;
+			}
+		}
+
+		default 
+		{
+			print "$ts [WARN] Unknown test type '$type' on line $line\n";
+			print $logfh "$ts [WARN] Unknown test type '$type' on line $line\n";
 		}
 	}
 
-    elsif ($type eq 'read_pin') {
-        $total++;
-        my ($pin, $expected_value, $expected_dir) = @args;
-        my $pattern = qr/(Input|Output)\s+Pin\s+$pin\s+slot\s+\d+\s+\(.*?\)\s+=\s+(\d)/i;
-        if ($response =~ /$pattern/) {
-            my ($direction, $value) = ($1, $2);
-            my $pass = 1;
-
-            if (lc($direction) ne lc($expected_dir)) {
-                print "$ts [FAIL] pin $pin direction mismatch: expected $expected_dir, got $direction\n";
-                print $logfh "$ts [FAIL] pin $pin direction mismatch: expected $expected_dir, got $direction\n";
-                $pass = 0;
-            }
-            if ($value ne $expected_value) {
-                print "$ts [FAIL] read pin $pin = $value (expected $expected_value)\n";
-                print $logfh "$ts [FAIL] read pin $pin = $value (expected $expected_value)\n";
-                $pass = 0;
-            }
-
-            if ($pass) {
-                print "$ts [PASS] read pin $pin = $expected_value [$expected_dir]\n";
-                print $logfh "$ts [PASS] read pin $pin = $expected_value [$expected_dir]\n";
-                $passed++;
-            } else {
-                $failed++;
-            }
-        } else {
-            print "$ts [FAIL] could not find read value for pin $pin\n";
-            print $logfh "$ts [FAIL] could not find read value for pin $pin\n";
-            $failed++;
-        }
-    }
-    elsif ($type eq 'write_pin') {
-        $total++;
-        my ($pin, $value) = @args;
-        my $pattern = qr/Wrote\s+$value\s+to\s+pin\s+#\s+$pin\s+slot\s+\d+\s+\(.*?\)/i;
-        if ($response =~ /$pattern/) {
-            if ($response =~ /Output\s+Pin\s+$pin\b/i) {
-                print "$ts [PASS] write pin $pin $value confirmed (Output)\n";
-                print $logfh "$ts [PASS] write pin $pin $value confirmed (Output)\n";
-                $passed++;
-            } else {
-                print "$ts [FAIL] write pin $pin $value confirmed, but no Output pin found\n";
-                print $logfh "$ts [FAIL] write pin $pin $value confirmed, but no Output pin found\n";
-                $failed++;
-            }
-        } else {
-            print "$ts [FAIL] write pin $pin $value not confirmed\n";
-            print $logfh "$ts [FAIL] write pin $pin $value not confirmed\n";
-            $failed++;
-        }
-    }
-    else {
-        print "$ts [WARN] Unknown test type '$type' on line $line\n";
-        print $logfh "$ts [WARN] Unknown test type '$type' on line $line\n";
-    }
-
-    print "\n";
-    print $logfh "\n";
+	print "\n";
 }
 
 $port->close;
