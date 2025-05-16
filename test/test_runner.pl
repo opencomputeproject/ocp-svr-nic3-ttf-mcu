@@ -76,11 +76,16 @@ sub logTestResult {
 
 # --- Helper: Logger ---
 sub logit {
-	my $msg = shift;
+    my $msg = shift;
 
-	print $msg;
-	print $logfh $msg;
+    print $msg;
+
+    # Strip ANSI escape sequences
+    (my $plain = $msg) =~ s/\e\[[0-9;]*m//g;
+
+    print $logfh $plain;
 }
+
 
 # create a ref to the logger for the validation subroutines
 my $logref = \&logTestResult;
@@ -101,8 +106,9 @@ my %dispatch = (
         my $regex = $args[0];
         if ($response =~ /$regex/) 
 		{
-			chomp($1);
-            logTestResult(PASS, "captured '$1'");
+			my $captured_text = $1;
+			$captured_text =~ s/[\r\n]+$//;		# remove CR and/or LF
+            logTestResult(PASS, "captured '$captured_text'");
         } 
 		else 
 		{
@@ -146,6 +152,8 @@ my %dispatch = (
     }
 
 );
+
+$ts = timestamp();
 
 # get command line options
 GetOptions('f=s' => \$test_file) or die "Usage: $0 -f <filename>\n";
@@ -195,7 +203,7 @@ close $fh;
 $port->lookclear();
 
 # --- Boot output capture ---
-logit("=== Capturing boot output ===\n");
+logit("Waiting for board startup messages...\n");
 
 my $boot_log = '';
 for (1..$boot_read_iterations) 
@@ -206,12 +214,27 @@ for (1..$boot_read_iterations)
     sleep(0.2);
 }
 
-logit("Boot output:\n$boot_log\n");
+# ✅ Validate that boot output is present and contains expected string
+my $expected_banner = "OCP NIC 3.0 DSFF Thermal Test Fixture";
 
+if (!$boot_log) {
+    logTestResult(0, "Boot output is empty — board may not have started.");
+    exit 1;
+}
+elsif (index($boot_log, $expected_banner) == -1) {
+    logTestResult(0, "Expected banner '$expected_banner' not found in boot output.");
+    exit 1;
+}
+
+logit("Boot output:\n$boot_log\n");
 # TODO align with firmware boot error messages
-if ($boot_log =~ /(ERROR|FAIL)/i) 
+if ( $boot_log =~ /(ERROR|FAIL)/i ) 
 {
-    logit("[WARNING] Boot output contains potential error(s)!\n");
+    logit("\e[1;35m[WARNING]\e[0m Boot output contains potential error(s)! Check boot output carefully.\n");
+}
+else
+{
+	logTestResult(1, "Boot banner found. Board startup successful.\n");
 }
 
 logit("=== Starting test cases ===\n\n");
@@ -323,29 +346,37 @@ foreach my $test (@test_cases)
 }
 
 $port->close;
-logit("\n=== TEST SUMMARY ===\n");
-logit("Total tests:\t$total\n");
-logit("Passed:      \t$passed\n");
-logit("Failed:      \t$failed\n");
+
+if ( $total != $passed )
+{
+	logit("\n=== TEST SUMMARY ===\n");
+	logit("Total tests:\t$total\n");
+	logit("Passed:      \t$passed\n");
+	logit("Failed:      \t$failed\n");
+}
 
 print "\n";
 
 if ($failed > 0) 
 {
+	print "\e[31m";  # Start red
    	print "*****    *     *****   *         \n";
    	print "*       * *      *     *         \n";
    	print "***    *****     *     *         \n";
    	print "*      *   *     *     *         \n";
    	print "*      *   *   *****   *****     \n";
-    print $logfh "\nOverall result: FAIL\n";
+	print "\e[0m";    # Reset
+    print $logfh "\nOverall result: FAIL $failed test case(s)\n";
 } 
 else 
 {
+	print "\e[32m";  # Start green
    	print "****     *     ****    ****    \n";
    	print "*  *    * *   *       *        \n";
    	print "***    *****   ***     ***     \n";
    	print "*      *   *      *       *    \n";
    	print "*      *   *  ****    ****     \n";
+	print "\e[0m";    # Reset
     print $logfh "\nOverall result: PASS\n";
 }
 

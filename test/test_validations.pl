@@ -9,7 +9,10 @@ our $ts;
 our $logfh;
 our $logger;
 
-sub validate_i2c 
+use constant PASS => 1;
+use constant FAIL => 0;
+
+sub val_i2c_addr 
 {
 	shift; # drop package name
     my ($response, $expected) = @_;
@@ -37,7 +40,7 @@ sub validate_i2c
     return $rc;
 }
 
-sub validate_i2c_count 
+sub val_i2c_cnt
 {
 	shift; # drop package name
     my ($response, $expected) = @_;
@@ -56,7 +59,7 @@ sub validate_i2c_count
 
     if ($found >= $expected) 
 	{
-		$logger->(1, "found $found I2C devices (minimum expected $expected");
+		$logger->(1, "found $found I2C devices (minimum expected $expected)");
         # print "$ts [PASS] found $found I2C devices (minimum expected $expected)\n";
         # print $logfh "$ts [PASS] found $found I2C devices (minimum expected $expected)\n";
         $rc = 1;
@@ -73,6 +76,25 @@ sub validate_i2c_count
     return $rc;
 }
 
+sub val_scan {
+    shift;  # drop package name if invoked as Class::method
+    my ($response, $expected) = @_;
+
+    if ($response =~ /shift register \d+: (\w{8})/) {
+        my $value = $1;
+
+        if (uc($value) eq "FFFFFFFF") {
+            $logger->(FAIL, "Scan chain shift register is all 1s (FFFFFFFF)");
+            return FAIL;
+        } else {
+            $logger->(PASS, "Scan chain shift register is valid: $value");
+            return PASS;
+        }
+    } else {
+        $logger->(FAIL, "Could not extract shift register value from response");
+        return FAIL;
+    }
+}
 
 1;  # End of package
 
