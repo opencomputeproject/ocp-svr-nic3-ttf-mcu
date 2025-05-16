@@ -8,8 +8,15 @@
 # Design notes:
 # - Uses a dispatch table for clean dispatching of test types.
 # - Validation subroutines located in test_validations.pl.
-# - Uses centralized logging with logTestResult().
-# - Supports continuation lines using '+' to reuse previous response.
+# - Uses centralized logging with logTestResult() and logit()
+# - Supports continuation lines using '+' to reuse previous response to
+#   a command for additional validation. Example:
+# 		slot 2 | contains | Slot changed to 2 <== sends 'slot 2' verifies slot was changed to 2
+# 		+ | validate_i2c() | 82 <== verifies that this I2C address was found
+# 		+ | validate_i2c() | 112 <== verifies that this I2C address was found
+# 		+ | validate_i2c_count() | 2 <== verifies that 2 I2C devices were found
+#
+# - User supplies the .test filename with -f <filename> 
 # 
 # Intended for internal developer use only.
 # =========================================================================
@@ -31,7 +38,6 @@ my $total = 0;
 my $passed = 0;
 my $failed = 0;
 my $last_cmd = undef;
-my $continuation = 0;
 my $response_oneline;
 my $response;
 our $ts;
@@ -153,7 +159,7 @@ if ( not defined $test_file or not -f $test_file )
 (my $logfile = $test_file) =~ s/\.test$/.out/;
 
 # --- Setup serial port ---
-my $port = Device::SerialPort->new($port_name) or die "Cannot open $port_name\n";
+our $port = Device::SerialPort->new($port_name) or die "Cannot open $port_name\n";
 $port->baudrate($baud);
 $port->databits(8);
 $port->parity("none");
@@ -225,7 +231,7 @@ foreach my $test (@test_cases)
         my $duration_ms = $args[0] || 0;
         my $comment = $args[1] || '';
 
-        logit("$ts [INFO] Sleeping for $duration_ms ms. $comment\n");
+        logit("$ts \e[90m[INFO]\e[0m Sleeping for $duration_ms ms. $comment\n");
         usleep($duration_ms * 1000);
 
         $total++;
@@ -237,19 +243,17 @@ foreach my $test (@test_cases)
     if ($cmd =~ /^\s*\+\s*$/) 
 	{
         $cmd = $last_cmd;
-        $continuation = 1;
 		$line_no = sprintf("%3d", $line);
-        logit("$ts [CONT] $line_no '$cmd' $type args: @args\n");
+        logit("$ts \e[35m[CONT]\e[0m $line_no '$cmd' $type args: @args\n");
     } 
 	else 
 	{
         $last_cmd = $cmd;
-        $continuation = 0;
 
         $port->write("$cmd\r\n");
         usleep(100_000);
 		$line_no = sprintf("%3d", $line);
-        logit("$ts [SENT] $line_no '$cmd'\n");
+        logit("$ts \e[33m[SENT]\e[0m $line_no '$cmd'\n");
 
         my $start_time = time();
         $response = '';
@@ -276,7 +280,7 @@ foreach my $test (@test_cases)
         $response_oneline =~ s/\s+/ /g;
 
         my $ts_resp = timestamp();
-        logit("$ts_resp [RECV] $response_oneline\n");
+        logit("$ts_resp \e[34m[RECV]\e[0m $response_oneline\n");
     }
 
     ### --- Evaluate the test type ---

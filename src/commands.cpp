@@ -1240,3 +1240,30 @@ int slotCmd(int argCnt)
     SHOW();
     return(1);
 }
+
+int cardsCmd(int argCnt)
+{
+	bool 		card1, card2;
+
+	card1 = isCardPresent(1);
+	card2 = isCardPresent(2);
+
+	if ( card1 and card2 )
+	{
+		terminalOut("Cards present in slots 1 and 2");
+	}
+	else if ( card1 )
+	{
+		terminalOut("Card present in slot 1");
+	}
+	else if ( card2 )
+	{
+		terminalOut("Card present in slot 2");
+	}
+	else
+	{
+		terminalOut("No cards present");
+	}
+
+	return(0);
+}

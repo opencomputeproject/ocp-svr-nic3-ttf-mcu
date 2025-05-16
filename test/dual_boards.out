@@ -1,76 +1,95 @@
 === Capturing boot output ===
 Boot output:
 
-OCP NIC 3.0 DSFF Thermal Test Fixture V1.0.8 Board Rev X02
-FLASH storage validated OK
-Press ENTER if prompt is not shown
-Initializing PCA9546 for channel 0
-  PCA9546 initialized for channel 0
-Scanning I2C bus # 0 for slot 1
-Found device at address 80 (0x50) FRU EEPROM 
-Found device at address 112 (0x70) PCA9546 
-Scan complete, 120 addresses scanned in 1865 ms
-Found 2 I2C device(s)
-
-dsff[1]> 
-
 === Starting test cases ===
 
-2025-05-06 10:49:53 [SENT] 2 'vers'
-2025-05-06 10:49:55 [RECV] Firmware version 1.0.8 built on May 3 2025 at 14:40:12 dsff[1]> 
-[PASS] contains 'Firmware version 1.0.8'
-2025-05-06 10:49:55 [CONT] 3 capture 'vers' args: Firmware version 1.0.8 built on (.*)\n2025-05-06 10:49:55 [PASS] captured: May  3 2025 at 14:40:12
-2025-05-06 10:49:55 [SENT] 6 'slot'
-2025-05-06 10:49:58 [RECV] Current slot selected is 1 Use 'slot [1-2]' command to select a NIC card slot 1 or 2 dsff[1]> 
-[PASS] contains 'Current slot selected is 1'
-2025-05-06 10:49:58 [SENT] 9 'power status'
-2025-05-06 10:50:00 [RECV] Status: card in slot 1 is powered down dsff[1]> 
-[PASS] contains 'Status: card in slot 1 is powered down'
-2025-05-06 10:50:00 [SENT] 12 'eeprom show'
-2025-05-06 10:50:05 [RECV] FRU EEPROM found at SMB address 0x50 in slot 1 --- COMMON HEADER DATA Format version: 1 Int Use Area: 0 Chassis Area: 0 Board Area: 8 Product Area: 80 (not supported) MRecord Area: 232 (not supported) --- BOARD AREA DATA Language Code: 00 Mfg Date/Time: Fri Mar 22 18:33:00 2019 Bd Area Length: 72 Manufacturer: GH/O Product Name: BRCM 4P 1G BT 5720 OCP NIC Serial Number: CN7361493D009V Part Number: 0G9XC9X01 FRU File ID: 07 dsff[1]> 
-[PASS] contains 'FRU EEPROM found at SMB address 0x50 in slot 1'
-2025-05-06 10:50:05 [SENT] 15 'power up card'
-2025-05-06 10:50:10 [RECV] Starting NIC slot 1 power up sequence, delay = 250 msec Power up sequence complete Waiting for scan chain data... scan chain shift register 0: 73FFFFFF 0.7 FAN_ON_AUX ... 0 0.6 TEMP_CRIT_N ... 1 0.5 TEMP_WARN_N ... 1 0.4 WAKE_N ... 1 0.3 PRSNTB[3]_P# ... 0 0.2 PRSNTB[2]_P# ... 0 0.1 PRSNTB[1]_P# ... 1 0.0 PRSNTB[0]_P# ... 1 1.7 LINK_SPDB_P2# ... 1 1.6 LINK_SPDA_P2# ... 1 1.5 ACT_P1# ... 1 1.4 LINK_SPDB_P1# ... 1 1.3 LINK_SPDA_P1# ... 1 1.2 ACT_PO# ... 1 1.1 LINK_SPDB_PO# ... 1 1.0 LINK_SPDA_PO# ... 1 2.7 LINK_SPDA_P5# ... 1 2.6 ACT_P4# ... 1 2.5 LINK_SPDB_P4# ... 1 2.4 LINK_SPDA_P4# ... 1 2.3 ACT_P3# ... 1 2.2 LINK_SPDB_P3# ... 1 2.1 LINK_SPDA_P3# ... 1 2.0 ACT_P2# ... 1 3.7 ACT_P7# ... 1 3.6 LINK_SPDB_P7# ... 1 3.5 LINK_SPDA_P7# ... 1 3.4 ACT_P6# ... 1 3.3 LINK_SPDB_P6# ... 1 3.2 LINK_SPDA_P6# ... 1 3.1 ACT_P5# ... 1 3.0 LINK_SPDB_P5# ... 1 dsff[1]> 
-[PASS] contains 'Power up sequence complete'
-2025-05-06 10:50:10 [INFO] Sleeping for 500 ms. wait for power to come up
+2025-05-16 06:51:43 [33m[SENT][0m   6 'vers'
+2025-05-16 06:51:50 [34m[RECV][0m Firmware version 1.0.8 built on May 16 2025 at 06:35:06 dsff[1]> 
+2025-05-16 06:51:43 [PASS] response contains 'Firmware version 1.0.8'
 
-2025-05-06 10:50:11 [SENT] 17 'read 1'
-2025-05-06 10:50:13 [RECV] Output Pin 1 slot 1 (MAIN_EN) = 1 dsff[1]> 
-2025-05-06 10:50:11 [PASS] read pin 1 = 1 [Output]
-2025-05-06 10:50:13 [SENT] 18 'read 9'
-2025-05-06 10:50:15 [RECV] Output Pin 9 slot 1 (AUX_EN) = 1 dsff[1]> 
-2025-05-06 10:50:13 [PASS] read pin 9 = 1 [Output]
-2025-05-06 10:50:15 [SENT] 21 'slot 2'
-2025-05-06 10:50:20 [RECV] Initializing PCA9546 for channel 1 PCA9546 initialized for channel 1 Slot changed to 2, I2C bus changed to 1 Scanning I2C bus # 1 for slot 2 Found device at address 82 (0x52) FRU EEPROM Found device at address 112 (0x70) PCA9546 Scan complete, 120 addresses scanned in 1865 ms Found 2 I2C device(s) dsff[2]> 
-[PASS] contains 'Slot changed to 2'
-2025-05-06 10:50:20 [CONT] 22 validate_i2c() 'slot 2' args: 82\n2025-05-06 10:50:20 [PASS] found I2C address '82'
-2025-05-06 10:50:20 [CONT] 23 validate_i2c() 'slot 2' args: 112\n2025-05-06 10:50:20 [PASS] found I2C address '112'
-2025-05-06 10:50:20 [CONT] 24 validate_i2c_count() 'slot 2' args: 2\n2025-05-06 10:50:20 [PASS] found 2 I2C devices (minimum expected 2)
-2025-05-06 10:50:20 [SENT] 27 'power status'
-2025-05-06 10:50:22 [RECV] Status: card in slot 2 is powered down dsff[2]> 
-[PASS] contains 'Status: card in slot 2 is powered down'
-2025-05-06 10:50:22 [SENT] 28 'power up card'
-2025-05-06 10:50:28 [RECV] Starting NIC slot 2 power up sequence, delay = 250 msec Power up sequence complete Waiting for scan chain data... scan chain shift register 0: 74FFFFFF 0.7 FAN_ON_AUX ... 0 0.6 TEMP_CRIT_N ... 1 0.5 TEMP_WARN_N ... 1 0.4 WAKE_N ... 1 0.3 PRSNTB[3]_P# ... 0 0.2 PRSNTB[2]_P# ... 1 0.1 PRSNTB[1]_P# ... 0 0.0 PRSNTB[0]_P# ... 0 1.7 LINK_SPDB_P2# ... 1 1.6 LINK_SPDA_P2# ... 1 1.5 ACT_P1# ... 1 1.4 LINK_SPDB_P1# ... 1 1.3 LINK_SPDA_P1# ... 1 1.2 ACT_PO# ... 1 1.1 LINK_SPDB_PO# ... 1 1.0 LINK_SPDA_PO# ... 1 2.7 LINK_SPDA_P5# ... 1 2.6 ACT_P4# ... 1 2.5 LINK_SPDB_P4# ... 1 2.4 LINK_SPDA_P4# ... 1 2.3 ACT_P3# ... 1 2.2 LINK_SPDB_P3# ... 1 2.1 LINK_SPDA_P3# ... 1 2.0 ACT_P2# ... 1 3.7 ACT_P7# ... 1 3.6 LINK_SPDB_P7# ... 1 3.5 LINK_SPDA_P7# ... 1 3.4 ACT_P6# ... 1 3.3 LINK_SPDB_P6# ... 1 3.2 LINK_SPDA_P6# ... 1 3.1 ACT_P5# ... 1 3.0 LINK_SPDB_P5# ... 1 dsff[2]> 
-[PASS] contains 'Power up sequence complete'
-2025-05-06 10:50:28 [INFO] Sleeping for 500 ms. wait for card to power up
+2025-05-16 06:51:50 [35m[CONT][0m   7 'vers' capture args: Firmware version 1.0.8 built on (.*)
+2025-05-16 06:51:50 [PASS] captured 'May 16 2025 at 06:35:06'
 
-2025-05-06 10:50:28 [SENT] 30 'power status'
-2025-05-06 10:50:31 [RECV] Status: card in slot 2 is powered up dsff[2]> 
-[PASS] contains 'Status: card in slot 2 is powered up'
-2025-05-06 10:50:31 [SENT] 32 'read 13'
-2025-05-06 10:50:33 [RECV] Output Pin 13 slot 2 (MAIN_EN_OCP2) = 1 dsff[2]> 
-2025-05-06 10:50:31 [PASS] read pin 13 = 1 [Output]
-2025-05-06 10:50:33 [SENT] 33 'read 41'
-2025-05-06 10:50:35 [RECV] Output Pin 41 slot 2 (AUX_EN_OCP2) = 1 dsff[2]> 
-2025-05-06 10:50:33 [PASS] read pin 41 = 1 [Output]
-2025-05-06 10:50:35 [SENT] 36 'slot 1'
-2025-05-06 10:50:40 [RECV] Initializing PCA9546 for channel 0 PCA9546 initialized for channel 0 Slot changed to 1, I2C bus changed to 0 Scanning I2C bus # 0 for slot 1 Found device at address 80 (0x50) FRU EEPROM Found device at address 112 (0x70) PCA9546 Scan complete, 120 addresses scanned in 1865 ms Found 2 I2C device(s) 
-[PASS] contains 'Slot changed to 1'
-2025-05-06 10:50:40 [CONT] 37 validate_i2c() 'slot 1' args: 80\n2025-05-06 10:50:40 [PASS] found I2C address '80'
-2025-05-06 10:50:40 [CONT] 38 validate_i2c_count() 'slot 1' args: 2\n2025-05-06 10:50:40 [PASS] found 2 I2C devices (minimum expected 2)
+2025-05-16 06:51:50 [35m[CONT][0m   8 'vers' contains args: dsff[1]
+2025-05-16 06:51:50 [PASS] response contains 'dsff[1]'
+
+2025-05-16 06:51:50 [33m[SENT][0m  11 'cards'
+2025-05-16 06:51:56 [34m[RECV][0m Cards present in slots 1 and 2 dsff[1]> 
+2025-05-16 06:51:50 [PASS] response contains 'Cards present in slots 1 and 2'
+
+2025-05-16 06:51:56 [33m[SENT][0m  14 'slot'
+2025-05-16 06:52:01 [34m[RECV][0m Current slot selected is 1 Use 'slot [1-2]' command to select a NIC card slot 1 or 2 dsff[1]> 
+2025-05-16 06:51:56 [PASS] response contains 'Current slot selected is 1'
+
+2025-05-16 06:52:01 [33m[SENT][0m  17 'power status'
+2025-05-16 06:52:07 [34m[RECV][0m Status: card in slot 1 is powered up dsff[1]> 
+2025-05-16 06:52:01 [FAIL] 'Status: card in slot 1 is powered down' not found
+
+2025-05-16 06:52:07 [33m[SENT][0m  20 'eeprom show'
+2025-05-16 06:52:13 [34m[RECV][0m FRU EEPROM found at SMB address 0x50 in slot 1 --- COMMON HEADER DATA Format version: 1 Int Use Area: 0 Chassis Area: 0 Board Area: 8 Product Area: 80 (not supported) MRecord Area: 232 (not supported) --- BOARD AREA DATA Language Code: 00 Mfg Date/Time: Fri Mar 22 18:33:00 2019 Bd Area Length: 72 Manufacturer: GH/O Product Name: BRCM 4P 1G BT 5720 OCP NIC Serial Number: CN7361493D009V Part Number: 0G9XC9X01 FRU File ID: 07 dsff[1]> 
+2025-05-16 06:52:07 [PASS] response contains 'FRU EEPROM found at SMB address 0x50 in slot 1'
+
+2025-05-16 06:52:13 [33m[SENT][0m  23 'power up card'
+2025-05-16 06:52:19 [34m[RECV][0m Power is already up on NIC card dsff[1]> 
+2025-05-16 06:52:13 [FAIL] 'Power up sequence complete' not found
+
+2025-05-16 06:52:19 [90m[INFO][0m Sleeping for 500 ms. wait for power to come up
+2025-05-16 06:52:20 [33m[SENT][0m  25 'read 1'
+2025-05-16 06:52:26 [34m[RECV][0m Output Pin 1 slot 1 (MAIN_EN) = 1 dsff[1]> 
+2025-05-16 06:52:20 [PASS] read pin 1 = 1 [Output] OK
+
+2025-05-16 06:52:26 [33m[SENT][0m  26 'read 9'
+2025-05-16 06:52:31 [34m[RECV][0m Output Pin 9 slot 1 (AUX_EN) = 1 dsff[1]> 
+2025-05-16 06:52:26 [PASS] read pin 9 = 1 [Output] OK
+
+2025-05-16 06:52:31 [33m[SENT][0m  29 'slot 2'
+2025-05-16 06:52:38 [34m[RECV][0m Initializing PCA9546 for channel 1 PCA9546 initialized for channel 1 Slot changed to 2, I2C bus changed to 1 Scanning I2C bus # 1 for slot 2 Found device at address 31 (0x1F) Unknown device Found device at address 50 (0x32) Unknown device Found device at address 82 (0x52) FRU EEPROM Found device at address 97 (0x61) Unknown device Found device at address 112 (0x70) PCA9546 Scan complete, 120 addresses scanned in 2016 ms Found 5 I2C device(s) dsff[2]> 
+2025-05-16 06:52:31 [PASS] response contains 'Slot changed to 2'
+
+2025-05-16 06:52:38 [35m[CONT][0m  30 'slot 2' validate_i2c() args: 82
+2025-05-16 06:52:38 [PASS] found I2C address '82'
+
+2025-05-16 06:52:38 [35m[CONT][0m  31 'slot 2' validate_i2c() args: 112
+2025-05-16 06:52:38 [PASS] found I2C address '112'
+
+2025-05-16 06:52:38 [35m[CONT][0m  32 'slot 2' validate_i2c_count() args: 2
+2025-05-16 06:52:38 [PASS] found 5 I2C devices (minimum expected 2
+
+2025-05-16 06:52:38 [33m[SENT][0m  35 'power status'
+2025-05-16 06:52:44 [34m[RECV][0m Status: card in slot 2 is powered up dsff[2]> 
+2025-05-16 06:52:38 [FAIL] 'Status: card in slot 2 is powered down' not found
+
+2025-05-16 06:52:44 [33m[SENT][0m  36 'power up card'
+2025-05-16 06:52:49 [34m[RECV][0m Power is already up on NIC card dsff[2]> 
+2025-05-16 06:52:44 [FAIL] 'Power up sequence complete' not found
+
+2025-05-16 06:52:49 [90m[INFO][0m Sleeping for 500 ms. wait for card to power up
+2025-05-16 06:52:49 [33m[SENT][0m  38 'power status'
+2025-05-16 06:52:56 [34m[RECV][0m Status: card in slot 2 is powered up dsff[2]> 
+2025-05-16 06:52:49 [PASS] response contains 'Status: card in slot 2 is powered up'
+
+2025-05-16 06:52:56 [33m[SENT][0m  40 'read 13'
+2025-05-16 06:53:02 [34m[RECV][0m Output Pin 13 slot 2 (MAIN_EN_OCP2) = 1 dsff[2]> 
+2025-05-16 06:52:56 [PASS] read pin 13 = 1 [Output] OK
+
+2025-05-16 06:53:02 [33m[SENT][0m  41 'read 41'
+2025-05-16 06:53:09 [34m[RECV][0m Output Pin 41 slot 2 (AUX_EN_OCP2) = 1 dsff[2]> 
+2025-05-16 06:53:02 [PASS] read pin 41 = 1 [Output] OK
+
+2025-05-16 06:53:09 [33m[SENT][0m  44 'slot 1'
+2025-05-16 06:53:14 [34m[RECV][0m Initializing PCA9546 for channel 0 PCA9546 initialized for channel 0 Slot changed to 1, I2C bus changed to 0 Scanning I2C bus # 0 for slot 1 Found device at address 80 (0x50) FRU EEPROM Found device at address 112 (0x70) PCA9546 Scan complete, 120 addresses scanned in 1865 ms Found 2 I2C device(s) 
+2025-05-16 06:53:09 [PASS] response contains 'Slot changed to 1'
+
+2025-05-16 06:53:14 [35m[CONT][0m  45 'slot 1' validate_i2c() args: 80
+2025-05-16 06:53:14 [PASS] found I2C address '80'
+
+2025-05-16 06:53:14 [35m[CONT][0m  46 'slot 1' validate_i2c_count() args: 2
+2025-05-16 06:53:14 [PASS] found 2 I2C devices (minimum expected 2
+
 
 === TEST SUMMARY ===
-Total tests: 22
-Passed:      22
-Failed:      0
-Overall result: PASS
+Total tests:	24
+Passed:      	20
+Failed:      	4
+
+Overall result: FAIL

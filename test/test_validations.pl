@@ -39,7 +39,7 @@ sub validate_i2c
 
 sub validate_i2c_count 
 {
-	shift;
+	shift; # drop package name
     my ($response, $expected) = @_;
     my $rc;
 
@@ -56,20 +56,23 @@ sub validate_i2c_count
 
     if ($found >= $expected) 
 	{
-        print "$ts [PASS] found $found I2C devices (minimum expected $expected)\n";
-        print $logfh "$ts [PASS] found $found I2C devices (minimum expected $expected)\n";
+		$logger->(1, "found $found I2C devices (minimum expected $expected");
+        # print "$ts [PASS] found $found I2C devices (minimum expected $expected)\n";
+        # print $logfh "$ts [PASS] found $found I2C devices (minimum expected $expected)\n";
         $rc = 1;
     } 
 	else 
 	{
         my $found_list = join(", ", sort keys %found_i2c_map) || "none";
-        print "$ts [FAIL] only $found I2C devices found, expected at least $expected. Found addresses: $found_list\n";
-        print $logfh "$ts [FAIL] only $found I2C devices found, expected at least $expected. Found addresses: $found_list\n";
+		$logger->(0, "only $found I2C devices found, expected at least $expected. Found addresses: $found_list");
+        # print "$ts [FAIL] only $found I2C devices found, expected at least $expected. Found addresses: $found_list\n";
+        # print $logfh "$ts [FAIL] only $found I2C devices found, expected at least $expected. Found addresses: $found_list\n";
         $rc = 0;
     }
 
     return $rc;
 }
+
 
 1;  # End of package
 
