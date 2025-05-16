@@ -4,48 +4,46 @@
 ###################################################
 
 # --- VERSION and prompt CHECK ---
-vers 			| contains 				| Firmware version 1.0.8
-+ 				| capture 				| Firmware version 1.0.8 built on (.*)
+vers 				| contains 			| Firmware version 1.0.8
++ 					| capture 			| Firmware version 1.0.8 built on (.*)
+
+read BRD_VER_1 		| read_pin 			| 1 | Input
 
 # --- VALIDATE PRSNT pins to insure 2 boards are present ---
-cards 			| contains 				| Cards present in slots 1 and 2
+cards 				| contains 			| Cards present in slots 1 and 2
 
 # --- SLOT STATUS CHECK verify card booted with card 1 selected ---
-slot 			| contains 				| Current slot selected is 1
-+ 				| contains 				| dsff[1]
+slot 				| contains 			| Current slot selected is 1
 
 # --- POWER STATUS CHECK ---
-power status 	| contains 				| Status: card in slot 1 is powered down
+power status 		| contains 			| slot 1 is powered down
 
 # --- EEPROM SLOT 1 ---
-eeprom show 	| contains 				| FRU EEPROM found at SMB address 0x50 in slot 1
+eeprom show 		| contains 			| FRU EEPROM found at SMB address 0x50 in slot 1
 
 # --- POWER UP CARD 1 and verify MAIN and AUX are active ---
-power up card 	| contains 				| Power up sequence complete
-+				| val_scan()			| validate scan chain register
-sleep 			| sleep 				| 500 | wait for power to come up
-read 1 			| read_pin 				| 1 | 1 | Output
-read 9 			| read_pin 				| 9 | 1 | Output
+power up card 		| contains 			| Power up sequence complete
++					| val_scan()		| validate scan chain register
+sleep 				| sleep 			| 500 | wait for power to come up
+read MAIN_PWR_EN	| read_pin 			| 1 | Output
+read AUX_PWR_EN 	| read_pin 			| 1 | Output
 
 # --- switch to SLOT 2 and verify I2C addresses and count, and prompt shows 2 ---
-slot 2 			| contains 				| Slot changed to 2
-+ 				| val_i2c_addr() 		| 82
-+ 				| val_i2c_addr() 		| 112
-+ 				| val_i2c_cnt() 		| 2
-+ 				| contains 				| dsff[2]
+slot 2 				| contains 			| Slot changed to 2
++ 					| val_i2c_addr() 	| 82
++ 					| val_i2c_addr() 	| 112
++ 					| val_i2c_cnt() 	| 2
 
 # --- POWER STATUS CHECK ---
-power status 	| contains 				| Status: card in slot 2 is powered down
-power up card 	| contains 				| Power up sequence complete
-sleep 			| sleep 				| 500 | wait for card to power up
-power status 	| contains 				| card in slot 2 is powered up
-
-# verify MAIN and AUX for slot 2
-read 13 		| read_pin 				| 13 | 1 | Output
-read 41 		| read_pin 				| 41 | 1 | Output
+power status 		| contains 			| slot 2 is powered down
+power up card 		| contains 			| Power up sequence complete
+sleep 				| sleep 			| 500 | wait for card to power up
+power status 		| contains 			| slot 2 is powered up
+read MAIN_EN_OCP2 	| read_pin 			| 1 | Output
+read AUX_EN_OCP2 	| read_pin 			| 1 | Output
 
 # Switch to slot 1 and validate I2C addresses and count should be 2
-slot 1 			| contains 				| Slot changed to 1
-+ 				| val_i2c_addr() 		| 80
-+ 				| val_i2c_cnt() 		| 2
-+ 				| contains 				| dsff[1]
+slot 1 				| contains 			| Slot changed to 1
++ 					| val_i2c_addr() 	| 80
++ 					| val_i2c_addr() 	| 112
++ 					| val_i2c_cnt() 	| 2

@@ -24,6 +24,7 @@
 
 // WARNING: Update static_pins[] also!
 
+// >>pin definition anchor begin<<
 #define OCP_SCAN_LD_N         0   // PA22
 #define MAIN_PWR_EN           1   // PA23
 #define OCP_SCAN_DATA_IN      2   // PA10
@@ -52,7 +53,6 @@
 #define PRSNTB2_OCP2_N        19  // PA05 
 #define PRSNTB3_OCP2_N        20  // PA06
 #define ATX_PWR_OK            21  // PA07
-// pins 22 & 23 are USB
 
 #define PRSNTB0_N             24  // PA18
 #define PWRBRK_OCP2           25  // PA03
@@ -80,6 +80,8 @@
 #define SCAN_IN_OCP2          42  // PB12
 #define HOST1_CLK_SEL         43  // PB13
 #define HOST2_CLK_SEL         44  // PB14
+
+// >>pin definition anchor end<<
 
 // ANSI terminal escape sequences
 #define CLR_SCREEN()                terminalOut( "\x1b[2J")

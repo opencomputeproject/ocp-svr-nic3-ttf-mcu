@@ -12,107 +12,131 @@ Found device at address 112 (0x70) PCA9546
 Scan complete, 120 addresses scanned in 1865 ms
 Found 2 I2C device(s)
 
-dsff[1]> 
-2025-05-16 07:57:00 [PASS] Boot banner found. Board startup successful.
+
+2025-05-16 15:59:16 [PASS] Boot banner found. Board startup successful.
 
 === Starting test cases ===
 
-2025-05-16 07:57:07 [SENT]   7 'vers'
-2025-05-16 07:57:12 [RECV] Firmware version 1.0.8 built on May 16 2025 at 06:35:06 
-2025-05-16 07:57:07 [PASS] response contains 'Firmware version 1.0.8'
+2025-05-16 15:59:16 [TEST] line   7: vers :: contains :: Firmware version 1.0.8
+2025-05-16 15:59:25 [SENT] 'vers'
+2025-05-16 15:59:32 [RECV] Firmware version 1.0.8 built on May 16 2025 at 06:35:06 dsff[1]> 
+2025-05-16 15:59:25 [PASS] response contains 'Firmware version 1.0.8'
 
-2025-05-16 07:57:12 [CONT]   8 'vers' capture args: Firmware version 1.0.8 built on (.*)
-2025-05-16 07:57:12 [PASS] captured 'May 16 2025 at 06:35:06'
+2025-05-16 15:59:25 [TEST] line   8: + :: capture :: Firmware version 1.0.8 built on (.*)
+2025-05-16 15:59:32 [CONT]   8: vers :: capture :: Firmware version 1.0.8 built on (.*)
+2025-05-16 15:59:32 [PASS] captured 'May 16 2025 at 06:35:06'
 
-2025-05-16 07:57:12 [SENT]  11 'cards'
-2025-05-16 07:57:18 [RECV] Cards present in slots 1 and 2 dsff[1]> 
-2025-05-16 07:57:12 [PASS] response contains 'Cards present in slots 1 and 2'
+2025-05-16 15:59:32 [TEST] line  10: read BRD_VER_1 :: read_pin :: 1 Input
+2025-05-16 15:59:32 [SENT] 'read BRD_VER_1'
+2025-05-16 15:59:38 [RECV] Input Pin 29 slot 1 (BRD_VER_1) = 1 dsff[1]> 
+2025-05-16 15:59:32 [PASS] read pin 29 = 1 [Input] OK
 
-2025-05-16 07:57:18 [SENT]  14 'slot'
-2025-05-16 07:57:25 [RECV] Current slot selected is 1 Use 'slot [1-2]' command to select a NIC card slot 1 or 2 dsff[1]> 
-2025-05-16 07:57:18 [PASS] response contains 'Current slot selected is 1'
+2025-05-16 15:59:32 [TEST] line  13: cards :: contains :: Cards present in slots 1 and 2
+2025-05-16 15:59:38 [SENT] 'cards'
+2025-05-16 15:59:43 [RECV] Cards present in slots 1 and 2 dsff[1]> 
+2025-05-16 15:59:38 [PASS] response contains 'Cards present in slots 1 and 2'
 
-2025-05-16 07:57:25 [CONT]  15 'slot' contains args: dsff[1]
-2025-05-16 07:57:25 [PASS] response contains 'dsff[1]'
+2025-05-16 15:59:38 [TEST] line  16: slot :: contains :: Current slot selected is 1
+2025-05-16 15:59:43 [SENT] 'slot'
+2025-05-16 15:59:49 [RECV] Current slot selected is 1 Use 'slot [1-2]' command to select a NIC card slot 1 or 2 dsff[1]> 
+2025-05-16 15:59:43 [PASS] response contains 'Current slot selected is 1'
 
-2025-05-16 07:57:25 [SENT]  18 'power status'
-2025-05-16 07:57:31 [RECV] Status: card in slot 1 is powered down dsff[1]> 
-2025-05-16 07:57:25 [PASS] response contains 'Status: card in slot 1 is powered down'
+2025-05-16 15:59:43 [TEST] line  19: power status :: contains :: slot 1 is powered down
+2025-05-16 15:59:49 [SENT] 'power status'
+2025-05-16 15:59:54 [RECV] Status: card in slot 1 is powered down dsff[1]> 
+2025-05-16 15:59:49 [PASS] response contains 'slot 1 is powered down'
 
-2025-05-16 07:57:31 [SENT]  21 'eeprom show'
-2025-05-16 07:57:37 [RECV] FRU EEPROM found at SMB address 0x50 in slot 1 --- COMMON HEADER DATA Format version: 1 Int Use Area: 0 Chassis Area: 0 Board Area: 8 Product Area: 80 (not supported) MRecord Area: 232 (not supported) --- BOARD AREA DATA Language Code: 00 Mfg Date/Time: Fri Mar 22 18:33:00 2019 Bd Area Length: 72 Manufacturer: GH/O Product Name: BRCM 4P 1G BT 5720 OCP NIC Serial Number: CN7361493D009V Part Number: 0G9XC9X01 FRU File ID: 07 dsff[1]> 
-2025-05-16 07:57:31 [PASS] response contains 'FRU EEPROM found at SMB address 0x50 in slot 1'
+2025-05-16 15:59:49 [TEST] line  22: eeprom show :: contains :: FRU EEPROM found at SMB address 0x50 in slot 1
+2025-05-16 15:59:54 [SENT] 'eeprom show'
+2025-05-16 15:59:59 [RECV] FRU EEPROM found at SMB address 0x50 in slot 1 --- COMMON HEADER DATA Format version: 1 Int Use Area: 0 Chassis Area: 0 Board Area: 8 Product Area: 80 (not supported) MRecord Area: 232 (not supported) --- BOARD AREA DATA Language Code: 00 Mfg Date/Time: Fri Mar 22 18:33:00 2019 Bd Area Length: 72 Manufacturer: GH/O Product Name: BRCM 4P 1G BT 5720 OCP NIC Serial Number: CN7361493D009V Part Number: 0G9XC9X01 FRU File ID: 07 dsff[1]> 
+2025-05-16 15:59:54 [PASS] response contains 'FRU EEPROM found at SMB address 0x50 in slot 1'
 
-2025-05-16 07:57:37 [SENT]  24 'power up card'
-2025-05-16 07:57:42 [RECV] Starting NIC slot 1 power up sequence, delay = 250 msec Power up sequence complete Waiting for scan chain data... scan chain shift register 0: 73FFFFFF 0.7 FAN_ON_AUX ... 0 0.6 TEMP_CRIT_N ... 1 0.5 TEMP_WARN_N ... 1 0.4 WAKE_N ... 1 0.3 PRSNTB[3]_P# ... 0 0.2 PRSNTB[2]_P# ... 0 0.1 PRSNTB[1]_P# ... 1 0.0 PRSNTB[0]_P# ... 1 1.7 LINK_SPDB_P2# ... 1 1.6 LINK_SPDA_P2# ... 1 1.5 ACT_P1# ... 1 1.4 LINK_SPDB_P1# ... 1 1.3 LINK_SPDA_P1# ... 1 1.2 ACT_PO# ... 1 1.1 LINK_SPDB_PO# ... 1 1.0 LINK_SPDA_PO# ... 1 2.7 LINK_SPDA_P5# ... 1 2.6 ACT_P4# ... 1 2.5 LINK_SPDB_P4# ... 1 2.4 LINK_SPDA_P4# ... 1 2.3 ACT_P3# ... 1 2.2 LINK_SPDB_P3# ... 1 2.1 LINK_SPDA_P3# ... 1 2.0 ACT_P2# ... 1 3.7 ACT_P7# ... 1 3.6 LINK_SPDB_P7# ... 1 3.5 LINK_SPDA_P7# ... 1 3.4 ACT_P6# ... 1 3.3 LINK_SPDB_P6# ... 1 3.2 LINK_SPDA_P6# ... 1 3.1 ACT_P5# ... 1 3.0 LINK_SPDB_P5# ... 1 dsff[1]> 
-2025-05-16 07:57:37 [PASS] response contains 'Power up sequence complete'
+2025-05-16 15:59:54 [TEST] line  25: power up card :: contains :: Power up sequence complete
+2025-05-16 15:59:59 [SENT] 'power up card'
+2025-05-16 16:00:05 [RECV] Starting NIC slot 1 power up sequence, delay = 250 msec Power up sequence complete Waiting for scan chain data... scan chain shift register 0: 73FFFFFF 0.7 FAN_ON_AUX ... 0 0.6 TEMP_CRIT_N ... 1 0.5 TEMP_WARN_N ... 1 0.4 WAKE_N ... 1 0.3 PRSNTB[3]_P# ... 0 0.2 PRSNTB[2]_P# ... 0 0.1 PRSNTB[1]_P# ... 1 0.0 PRSNTB[0]_P# ... 1 1.7 LINK_SPDB_P2# ... 1 1.6 LINK_SPDA_P2# ... 1 1.5 ACT_P1# ... 1 1.4 LINK_SPDB_P1# ... 1 1.3 LINK_SPDA_P1# ... 1 1.2 ACT_PO# ... 1 1.1 LINK_SPDB_PO# ... 1 1.0 LINK_SPDA_PO# ... 1 2.7 LINK_SPDA_P5# ... 1 2.6 ACT_P4# ... 1 2.5 LINK_SPDB_P4# ... 1 2.4 LINK_SPDA_P4# ... 1 2.3 ACT_P3# ... 1 2.2 LINK_SPDB_P3# ... 1 2.1 LINK_SPDA_P3# ... 1 2.0 ACT_P2# ... 1 3.7 ACT_P7# ... 1 3.6 LINK_SPDB_P7# ... 1 3.5 LINK_SPDA_P7# ... 1 3.4 ACT_P6# ... 1 3.3 LINK_SPDB_P6# ... 1 3.2 LINK_SPDA_P6# ... 1 3.1 ACT_P5# ... 1 3.0 LINK_SPDB_P5# ... 1 dsff[1]> 
+2025-05-16 15:59:59 [PASS] response contains 'Power up sequence complete'
 
-2025-05-16 07:57:42 [CONT]  25 'power up card' val_scan() args: validate scan chain register
-2025-05-16 07:57:42 [PASS] Scan chain shift register is valid: 73FFFFFF
+2025-05-16 15:59:59 [TEST] line  26: + :: val_scan() :: validate scan chain register
+2025-05-16 16:00:05 [CONT]  26: power up card :: val_scan() :: validate scan chain register
+2025-05-16 16:00:05 [PASS] Scan chain shift register is valid: 73FFFFFF
 
-2025-05-16 07:57:42 [INFO] Sleeping for 500 ms. wait for power to come up
-2025-05-16 07:57:43 [SENT]  27 'read 1'
-2025-05-16 07:57:49 [RECV] Output Pin 1 slot 1 (MAIN_EN) = 1 dsff[1]> 
-2025-05-16 07:57:43 [PASS] read pin 1 = 1 [Output] OK
+2025-05-16 16:00:05 [TEST] line  27: sleep :: sleep :: 500 wait for power to come up
+2025-05-16 16:00:05 [INFO] Sleeping for 500 ms. wait for power to come up
+2025-05-16 16:00:05 [TEST] line  28: read MAIN_PWR_EN :: read_pin :: 1 Output
+2025-05-16 16:00:05 [SENT] 'read MAIN_PWR_EN'
+2025-05-16 16:00:10 [RECV] Output Pin 1 slot 1 (MAIN_EN) = 1 dsff[1]> 
+2025-05-16 16:00:05 [PASS] read pin 1 = 1 [Output] OK
 
-2025-05-16 07:57:49 [SENT]  28 'read 9'
-2025-05-16 07:57:56 [RECV] Output Pin 9 slot 1 (AUX_EN) = 1 dsff[1]> 
-2025-05-16 07:57:49 [PASS] read pin 9 = 1 [Output] OK
+2025-05-16 16:00:05 [TEST] line  29: read AUX_PWR_EN :: read_pin :: 1 Output
+2025-05-16 16:00:10 [SENT] 'read AUX_PWR_EN'
+2025-05-16 16:00:16 [RECV] Output Pin 9 slot 1 (AUX_EN) = 1 dsff[1]> 
+2025-05-16 16:00:10 [PASS] read pin 9 = 1 [Output] OK
 
-2025-05-16 07:57:56 [SENT]  31 'slot 2'
-2025-05-16 07:58:02 [RECV] Initializing PCA9546 for channel 1 PCA9546 initialized for channel 1 Slot changed to 2, I2C bus changed to 1 Scanning I2C bus # 1 for slot 2 Found device at address 82 (0x52) FRU EEPROM Found device at address 112 (0x70) PCA9546 Scan complete, 120 addresses scanned in 1865 ms Found 2 I2C device(s) dsff[2]> 
-2025-05-16 07:57:56 [PASS] response contains 'Slot changed to 2'
+2025-05-16 16:00:10 [TEST] line  32: slot 2 :: contains :: Slot changed to 2
+2025-05-16 16:00:16 [SENT] 'slot 2'
+2025-05-16 16:00:21 [RECV] Initializing PCA9546 for channel 1 PCA9546 initialized for channel 1 Slot changed to 2, I2C bus changed to 1 Scanning I2C bus # 1 for slot 2 Found device at address 82 (0x52) FRU EEPROM Found device at address 112 (0x70) PCA9546 Scan complete, 120 addresses scanned in 1865 ms Found 2 I2C device(s) dsff[2]> 
+2025-05-16 16:00:16 [PASS] response contains 'Slot changed to 2'
 
-2025-05-16 07:58:02 [CONT]  32 'slot 2' val_i2c_addr() args: 82
-2025-05-16 07:58:02 [PASS] found I2C address '82'
+2025-05-16 16:00:16 [TEST] line  33: + :: val_i2c_addr() :: 82
+2025-05-16 16:00:21 [CONT]  33: slot 2 :: val_i2c_addr() :: 82
+2025-05-16 16:00:21 [PASS] found I2C address '82'
 
-2025-05-16 07:58:02 [CONT]  33 'slot 2' val_i2c_addr() args: 112
-2025-05-16 07:58:02 [PASS] found I2C address '112'
+2025-05-16 16:00:21 [TEST] line  34: + :: val_i2c_addr() :: 112
+2025-05-16 16:00:21 [CONT]  34: slot 2 :: val_i2c_addr() :: 112
+2025-05-16 16:00:21 [PASS] found I2C address '112'
 
-2025-05-16 07:58:02 [CONT]  34 'slot 2' val_i2c_cnt() args: 2
-2025-05-16 07:58:02 [PASS] found 2 I2C devices (minimum expected 2)
+2025-05-16 16:00:21 [TEST] line  35: + :: val_i2c_cnt() :: 2
+2025-05-16 16:00:21 [CONT]  35: slot 2 :: val_i2c_cnt() :: 2
+2025-05-16 16:00:21 [PASS] found 2 I2C devices (minimum expected 2)
 
-2025-05-16 07:58:02 [CONT]  35 'slot 2' contains args: dsff[2]
-2025-05-16 07:58:02 [PASS] response contains 'dsff[2]'
+2025-05-16 16:00:21 [TEST] line  38: power status :: contains :: slot 2 is powered down
+2025-05-16 16:00:21 [SENT] 'power status'
+2025-05-16 16:00:27 [RECV] Status: card in slot 2 is powered down dsff[2]> 
+2025-05-16 16:00:21 [PASS] response contains 'slot 2 is powered down'
 
-2025-05-16 07:58:02 [SENT]  38 'power status'
-2025-05-16 07:58:09 [RECV] Status: card in slot 2 is powered down dsff[2]> 
-2025-05-16 07:58:02 [PASS] response contains 'Status: card in slot 2 is powered down'
+2025-05-16 16:00:21 [TEST] line  39: power up card :: contains :: Power up sequence complete
+2025-05-16 16:00:27 [SENT] 'power up card'
+2025-05-16 16:00:33 [RECV] Starting NIC slot 2 power up sequence, delay = 250 msec Power up sequence complete Waiting for scan chain data... scan chain shift register 0: 74FFFFFF 0.7 FAN_ON_AUX ... 0 0.6 TEMP_CRIT_N ... 1 0.5 TEMP_WARN_N ... 1 0.4 WAKE_N ... 1 0.3 PRSNTB[3]_P# ... 0 0.2 PRSNTB[2]_P# ... 1 0.1 PRSNTB[1]_P# ... 0 0.0 PRSNTB[0]_P# ... 0 1.7 LINK_SPDB_P2# ... 1 1.6 LINK_SPDA_P2# ... 1 1.5 ACT_P1# ... 1 1.4 LINK_SPDB_P1# ... 1 1.3 LINK_SPDA_P1# ... 1 1.2 ACT_PO# ... 1 1.1 LINK_SPDB_PO# ... 1 1.0 LINK_SPDA_PO# ... 1 2.7 LINK_SPDA_P5# ... 1 2.6 ACT_P4# ... 1 2.5 LINK_SPDB_P4# ... 1 2.4 LINK_SPDA_P4# ... 1 2.3 ACT_P3# ... 1 2.2 LINK_SPDB_P3# ... 1 2.1 LINK_SPDA_P3# ... 1 2.0 ACT_P2# ... 1 3.7 ACT_P7# ... 1 3.6 LINK_SPDB_P7# ... 1 3.5 LINK_SPDA_P7# ... 1 3.4 ACT_P6# ... 1 3.3 LINK_SPDB_P6# ... 1 3.2 LINK_SPDA_P6# ... 1 3.1 ACT_P5# ... 1 3.0 LINK_SPDB_P5# ... 1 dsff[2]> 
+2025-05-16 16:00:27 [PASS] response contains 'Power up sequence complete'
 
-2025-05-16 07:58:09 [SENT]  39 'power up card'
-2025-05-16 07:58:14 [RECV] Starting NIC slot 2 power up sequence, delay = 250 msec Power up sequence complete Waiting for scan chain data... scan chain shift register 0: 74FFFFFF 0.7 FAN_ON_AUX ... 0 0.6 TEMP_CRIT_N ... 1 0.5 TEMP_WARN_N ... 1 0.4 WAKE_N ... 1 0.3 PRSNTB[3]_P# ... 0 0.2 PRSNTB[2]_P# ... 1 0.1 PRSNTB[1]_P# ... 0 0.0 PRSNTB[0]_P# ... 0 1.7 LINK_SPDB_P2# ... 1 1.6 LINK_SPDA_P2# ... 1 1.5 ACT_P1# ... 1 1.4 LINK_SPDB_P1# ... 1 1.3 LINK_SPDA_P1# ... 1 1.2 ACT_PO# ... 1 1.1 LINK_SPDB_PO# ... 1 1.0 LINK_SPDA_PO# ... 1 2.7 LINK_SPDA_P5# ... 1 2.6 ACT_P4# ... 1 2.5 LINK_SPDB_P4# ... 1 2.4 LINK_SPDA_P4# ... 1 2.3 ACT_P3# ... 1 2.2 LINK_SPDB_P3# ... 1 2.1 LINK_SPDA_P3# ... 1 2.0 ACT_P2# ... 1 3.7 ACT_P7# ... 1 3.6 LINK_SPDB_P7# ... 1 3.5 LINK_SPDA_P7# ... 1 3.4 ACT_P6# ... 1 3.3 LINK_SPDB_P6# ... 1 3.2 LINK_SPDA_P6# ... 1 3.1 ACT_P5# ... 1 3.0 LINK_SPDB_P5# ... 1 dsff[2]> 
-2025-05-16 07:58:09 [PASS] response contains 'Power up sequence complete'
+2025-05-16 16:00:27 [TEST] line  40: sleep :: sleep :: 500 wait for card to power up
+2025-05-16 16:00:33 [INFO] Sleeping for 500 ms. wait for card to power up
+2025-05-16 16:00:33 [TEST] line  41: power status :: contains :: slot 2 is powered up
+2025-05-16 16:00:33 [SENT] 'power status'
+2025-05-16 16:00:38 [RECV] Status: card in slot 2 is powered up dsff[2]> 
+2025-05-16 16:00:33 [PASS] response contains 'slot 2 is powered up'
 
-2025-05-16 07:58:14 [INFO] Sleeping for 500 ms. wait for card to power up
-2025-05-16 07:58:15 [SENT]  41 'power status'
-2025-05-16 07:58:21 [RECV] Status: card in slot 2 is powered up dsff[2]> 
-2025-05-16 07:58:15 [PASS] response contains 'card in slot 2 is powered up'
+2025-05-16 16:00:33 [TEST] line  42: read MAIN_EN_OCP2 :: read_pin :: 1 Output
+2025-05-16 16:00:38 [SENT] 'read MAIN_EN_OCP2'
+2025-05-16 16:00:45 [RECV] Output Pin 13 slot 2 (MAIN_EN_OCP2) = 1 dsff[2]> 
+2025-05-16 16:00:38 [PASS] read pin 13 = 1 [Output] OK
 
-2025-05-16 07:58:21 [SENT]  44 'read 13'
-2025-05-16 07:58:26 [RECV] Output Pin 13 slot 2 (MAIN_EN_OCP2) = 1 dsff[2]> 
-2025-05-16 07:58:21 [PASS] read pin 13 = 1 [Output] OK
+2025-05-16 16:00:38 [TEST] line  43: read AUX_EN_OCP2 :: read_pin :: 1 Output
+2025-05-16 16:00:45 [SENT] 'read AUX_EN_OCP2'
+2025-05-16 16:00:51 [RECV] Output Pin 41 slot 2 (AUX_EN_OCP2) = 1 dsff[2]> 
+2025-05-16 16:00:45 [PASS] read pin 41 = 1 [Output] OK
 
-2025-05-16 07:58:26 [SENT]  45 'read 41'
-2025-05-16 07:58:32 [RECV] Output Pin 41 slot 2 (AUX_EN_OCP2) = 1 dsff[2]> 
-2025-05-16 07:58:26 [PASS] read pin 41 = 1 [Output] OK
+2025-05-16 16:00:45 [TEST] line  46: slot 1 :: contains :: Slot changed to 1
+2025-05-16 16:00:51 [SENT] 'slot 1'
+2025-05-16 16:00:56 [RECV] Initializing PCA9546 for channel 0 PCA9546 initialized for channel 0 Slot changed to 1, I2C bus changed to 0 Scanning I2C bus # 0 for slot 1 Found device at address 80 (0x50) FRU EEPROM Found device at address 112 (0x70) PCA9546 Scan complete, 120 addresses scanned in 1864 ms Found 2 I2C device(s) dsff[1]> 
+2025-05-16 16:00:51 [PASS] response contains 'Slot changed to 1'
 
-2025-05-16 07:58:32 [SENT]  48 'slot 1'
-2025-05-16 07:58:37 [RECV] Initializing PCA9546 for channel 0 PCA9546 initialized for channel 0 Slot changed to 1, I2C bus changed to 0 Scanning I2C bus # 0 for slot 1 Found device at address 80 (0x50) FRU EEPROM Found device at address 112 (0x70) PCA9546 Scan complete, 120 addresses scanned in 1865 ms Found 2 I2C device(s) dsff[1]> 
-2025-05-16 07:58:32 [PASS] response contains 'Slot changed to 1'
+2025-05-16 16:00:51 [TEST] line  47: + :: val_i2c_addr() :: 80
+2025-05-16 16:00:56 [CONT]  47: slot 1 :: val_i2c_addr() :: 80
+2025-05-16 16:00:56 [PASS] found I2C address '80'
 
-2025-05-16 07:58:37 [CONT]  49 'slot 1' val_i2c_addr() args: 80
-2025-05-16 07:58:37 [PASS] found I2C address '80'
+2025-05-16 16:00:56 [TEST] line  48: + :: val_i2c_addr() :: 112
+2025-05-16 16:00:56 [CONT]  48: slot 1 :: val_i2c_addr() :: 112
+2025-05-16 16:00:56 [PASS] found I2C address '112'
 
-2025-05-16 07:58:37 [CONT]  50 'slot 1' val_i2c_cnt() args: 2
-2025-05-16 07:58:37 [PASS] found 2 I2C devices (minimum expected 2)
-
-2025-05-16 07:58:37 [CONT]  51 'slot 1' contains args: dsff[1]
-2025-05-16 07:58:37 [PASS] response contains 'dsff[1]'
+2025-05-16 16:00:56 [TEST] line  49: + :: val_i2c_cnt() :: 2
+2025-05-16 16:00:56 [CONT]  49: slot 1 :: val_i2c_cnt() :: 2
+2025-05-16 16:00:56 [PASS] found 2 I2C devices (minimum expected 2)
 
 
 === TEST SUMMARY ===
-Total tests:	27
-Passed:      	28
+Total tests:	25
+Passed:      	25
 Failed:      	0
 
 Overall result: PASS

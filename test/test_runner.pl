@@ -45,6 +45,9 @@ my $logfh;
 my $test_file;
 my @test_cases;
 my $line_no;
+my %pin_alias;
+my $path_to_header_file = "../include/main.hpp";
+my $cmd;
 
 # ----- CONFIG -----
 my $port_name = "/dev/tty.usbmodem1443201";
@@ -60,13 +63,18 @@ sub timestamp {
 }
 
 # --- Helper: Test result logger ---
-sub logTestResult {
+sub logTestResult 
+{
     my ($result, $message) = @_;
-    if ($result) {
+	$total++;
+    if ($result) 
+	{
         print "$ts \e[32m[PASS]\e[0m $message\n";
         print $logfh "$ts [PASS] $message\n";
         $passed++;
-    } else {
+    } 
+	else 
+	{
         print "$ts \e[31m[FAIL]\e[0m $message\n";
         print $logfh "$ts [FAIL] $message\n";
         $failed++;
@@ -75,7 +83,8 @@ sub logTestResult {
 }
 
 # --- Helper: Logger ---
-sub logit {
+sub logit 
+{
     my $msg = shift;
 
     print $msg;
@@ -95,14 +104,12 @@ my %dispatch = (
 
     'contains' => sub {
 		my @args = @_; 
-        $total++;
         my $text = $args[0];
         ($response =~ /\Q$text\E/) ? logTestResult(PASS, "response contains '$text'") : logTestResult(FAIL, "'$text' not found");
     },
 
     'capture' => sub {
 		my @args = @_; 
-        $total++;
         my $regex = $args[0];
         if ($response =~ /$regex/) 
 		{
@@ -116,28 +123,41 @@ my %dispatch = (
         }
     },
 
-    'read_pin' => sub {
-		my @args = @_; 
-        $total++;
-        my ($pin, $expected_value, $expected_dir) = @args;
-        my $pattern = qr/(Input|Output)\s+Pin\s+$pin\s+slot\s+\d+\s+\(.*?\)\s+=\s+(\d)/i;
-        if ($response =~ /$pattern/) {
-            my ($direction, $value) = ($1, $2);
-            if (lc($direction) ne lc($expected_dir)) {
-                logTestResult(FAIL, "pin $pin direction mismatch: expected $expected_dir, got $direction");
-            } elsif ($value ne $expected_value) {
-                logTestResult(FAIL, "read pin $pin = $value (expected $expected_value)");
-            } else {
-                logTestResult(PASS, "read pin $pin = $expected_value [$expected_dir] OK");
-            }
-        } else {
-            logTestResult(FAIL, "could not read value for pin $pin");
-        }
-    },
+	'read_pin' => sub {
+		my ($expected_value, $expected_dir) = @_;
+		my ($pin) = $cmd =~ /read\s+(\d+)/;
+
+		unless (defined $pin) 
+		{
+			logTestResult(FAIL, "Cannot extract pin number from command: $last_cmd");
+			return;
+		}
+
+		my $pattern = qr/
+			\b(Input|Output)\s+         # direction
+			Pin\s+$pin\s+               # pin number
+			slot\s+\d+\s+               # slot
+			\(.*?\)\s*=\s*              # symbolic name in parens, equals sign
+			(\d)                        # value
+		/xi;
+
+		if ($response =~ /$pattern/) {
+			my ($direction, $value) = ($1, $2);
+
+			if (lc($direction) ne lc($expected_dir)) {
+				logTestResult(FAIL, "pin $pin direction mismatch: expected $expected_dir, got $direction");
+			} elsif ($value ne $expected_value) {
+				logTestResult(FAIL, "read pin $pin = $value (expected $expected_value)");
+			} else {
+				logTestResult(PASS, "read pin $pin = $expected_value [$expected_dir] OK");
+			}
+		} else {
+			logTestResult(FAIL, "could not read value for pin $pin");
+		}
+	},
 
     'write_pin' => sub {
 		my @args = @_; 
-        $total++;
         my ($pin, $value) = @args;
         my $pattern = qr/Wrote\s+$value\s+to\s+pin\s+#\s+$pin\s+slot\s+\d+\s+\(.*?\)/i;
         if ($response =~ /$pattern/) {
@@ -152,6 +172,41 @@ my %dispatch = (
     }
 
 );
+
+
+
+sub load_pin_defines {
+    my $file = "$FindBin::Bin/../include/main.hpp"; 
+    open my $fh, '<', $file or die "Can't open pin defines file: $file\n";
+
+    my $in_block = 0;
+    while (<$fh>) 
+	{
+        chomp;
+        if (/\/\/\s*>>pin definition anchor begin<</) {
+            $in_block = 1;
+            next;
+        }
+        if (/\/\/\s*>>pin definition anchor end<</) {
+            $in_block = 0;
+            last;
+        }
+
+        next unless $in_block;
+
+        if ( /^\s*#define\s+(\w+)\s+(\d+)\b/ )
+		{
+            $pin_alias{$1} = $2;
+        }
+    }
+    close $fh;
+}
+
+#########################################
+# Test runner script starts here
+#########################################
+
+load_pin_defines();
 
 $ts = timestamp();
 
@@ -239,16 +294,22 @@ else
 
 logit("=== Starting test cases ===\n\n");
 
+
+
 # --- Run each test case ---
 foreach my $test (@test_cases) 
 {
-    my $cmd = $test->{cmd};
+    $cmd = $test->{cmd};
     my $type = $test->{type};
     my @args = @{ $test->{args} };
     my $line = $test->{line};
+	$line_no = sprintf("%3d", $line);
+
+	logit("$ts \e[90m[TEST]\e[0m line $line_no: $cmd :: $type :: @args\n");
 
     $ts = timestamp();
 
+	# sleep is a local command neither dispatched nor subroutine based
     if ($cmd eq 'sleep') 
 	{
         my $duration_ms = $args[0] || 0;
@@ -257,26 +318,35 @@ foreach my $test (@test_cases)
         logit("$ts \e[90m[INFO]\e[0m Sleeping for $duration_ms ms. $comment\n");
         usleep($duration_ms * 1000);
 
-        $total++;
-        $passed++;
         print "\n";
         next;
     }
 
+	# process commands from the .test file
     if ($cmd =~ /^\s*\+\s*$/) 
 	{
         $cmd = $last_cmd;
-		$line_no = sprintf("%3d", $line);
-        logit("$ts \e[35m[CONT]\e[0m $line_no '$cmd' $type args: @args\n");
+
+        logit("$ts \e[35m[CONT]\e[0m $line_no: $cmd :: $type :: @args\n");
     } 
 	else 
 	{
+		# save command for continuation lines
         $last_cmd = $cmd;
+
+		# for read and write commands, allow use of symbolic names for pins
+		# eg READ MAIN_PWR_EN
+		if ($cmd =~ /^(read|write)\b/) 
+		{
+			$cmd =~ s/\b(\w+)\b/
+				exists $pin_alias{$1} ? $pin_alias{$1} : $1
+			/eg;
+		}
 
         $port->write("$cmd\r\n");
         usleep(100_000);
 		$line_no = sprintf("%3d", $line);
-        logit("$ts \e[33m[SENT]\e[0m $line_no '$cmd'\n");
+        logit("$ts \e[33m[SENT]\e[0m '$last_cmd'\n");
 
         my $start_time = time();
         $response = '';
@@ -312,7 +382,7 @@ foreach my $test (@test_cases)
 		# validation subroutine setup
         my $subroutine = $1;
         my ($expected) = @args;
-        $total++;
+
 
         if (TestValidations->can($subroutine)) 
 		{
@@ -347,13 +417,10 @@ foreach my $test (@test_cases)
 
 $port->close;
 
-if ( $total != $passed )
-{
-	logit("\n=== TEST SUMMARY ===\n");
-	logit("Total tests:\t$total\n");
-	logit("Passed:      \t$passed\n");
-	logit("Failed:      \t$failed\n");
-}
+logit("\n=== TEST SUMMARY ===\n");
+logit("Total tests:\t$total\n");
+logit("Passed:      \t$passed\n");
+logit("Failed:      \t$failed\n");
 
 print "\n";
 
