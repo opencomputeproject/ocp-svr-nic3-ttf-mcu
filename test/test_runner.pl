@@ -487,7 +487,7 @@ while ( $loop_counter-- )
 		# sleep is a local command neither dispatched nor subroutine based
 		if ($cmd eq 'sleep') 
 		{
-			my $duration_sec = $args[0] || 0;
+			my $duration_sec = $args[0] || 1;
 			my $comment = $args[1] || 'no comment provided for this sleep delay';
 
 			log_info("Sleeping for $duration_sec sec :: $comment\n\n");
@@ -638,7 +638,7 @@ log_info("Overall elapsed time: $format\n");
 $port->close;
 
 logit("\n=== TEST SUMMARY ===\n");
-logit("Iterations:  \t$loops_to_run\n"); if $loops_to_run > 1;
+logit("Iterations:  \t$loops_to_run\n") if $loops_to_run > 1;
 logit("Testcases:   \t$testcase_count\n");
 logit("Total tests:\t$total (includes $internal_testcases internal testcases)\n");
 logit("Passed:      \t$passed\n");
