@@ -28,7 +28,7 @@ use Time::HiRes qw(usleep);
 use Data::Dumper;
 use Getopt::Long;
 use FindBin;
-use lib $FindBin::Bin;   # Add current directory to module search path
+use lib $FindBin::Bin;
 require "test_validations.pl";
 
 use constant PASS => 1;
@@ -47,7 +47,9 @@ my @test_cases;
 my $line_no;
 my %pin_alias;
 my $path_to_header_file = "../include/main.hpp";
+my $expected_banner = "OCP NIC 3.0 DSFF Thermal Test Fixture";
 my $cmd;
+my $testcase_count = 0;
 
 # ----- CONFIG -----
 my $port_name = "/dev/tty.usbmodem1443201";
@@ -95,6 +97,17 @@ sub logit
     print $logfh $plain;
 }
 
+sub log_info 
+{
+    my ($msg) = @_;
+    logit("$ts \e[90m[INFO]\e[0m $msg"); 
+}
+
+sub log_warn 
+{
+    my ($msg) = @_;
+    logit("$ts \e[35m[WARN]\e[0m $msg"); 
+}
 
 # create a ref to the logger for the validation subroutines
 my $logref = \&logTestResult;
@@ -144,14 +157,21 @@ my %dispatch = (
 		if ($response =~ /$pattern/) {
 			my ($direction, $value) = ($1, $2);
 
-			if (lc($direction) ne lc($expected_dir)) {
+			if (lc($direction) ne lc($expected_dir)) 
+			{
 				logTestResult(FAIL, "pin $pin direction mismatch: expected $expected_dir, got $direction");
-			} elsif ($value ne $expected_value) {
+			} 
+			elsif ($value ne $expected_value) 
+			{
 				logTestResult(FAIL, "read pin $pin = $value (expected $expected_value)");
-			} else {
+			} 
+			else 
+			{
 				logTestResult(PASS, "read pin $pin = $expected_value [$expected_dir] OK");
 			}
-		} else {
+		} 
+		else 
+		{
 			logTestResult(FAIL, "could not read value for pin $pin");
 		}
 	},
@@ -160,20 +180,24 @@ my %dispatch = (
 		my @args = @_; 
         my ($pin, $value) = @args;
         my $pattern = qr/Wrote\s+$value\s+to\s+pin\s+#\s+$pin\s+slot\s+\d+\s+\(.*?\)/i;
-        if ($response =~ /$pattern/) {
-            if ($response =~ /Output\s+Pin\s+$pin\b/i) {
+        if ($response =~ /$pattern/) 
+		{
+            if ($response =~ /Output\s+Pin\s+$pin\b/i) 
+			{
                 logTestResult(PASS, "write pin $pin $value confirmed (Output) OK");
-            } else {
+            } 
+			else 
+			{
                 logTestResult(FAIL, "write pin $pin $value confirmed, but no pin direction found");
             }
-        } else {
+        } 
+		else 
+		{
             logTestResult(FAIL, "write pin $pin $value not confirmed");
         }
-    }
+    },
 
 );
-
-
 
 sub load_pin_defines {
     my $file = "$FindBin::Bin/../include/main.hpp"; 
@@ -183,11 +207,13 @@ sub load_pin_defines {
     while (<$fh>) 
 	{
         chomp;
-        if (/\/\/\s*>>pin definition anchor begin<</) {
+        if (/\/\/\s*>>pin definition anchor begin<</) 
+		{
             $in_block = 1;
             next;
         }
-        if (/\/\/\s*>>pin definition anchor end<</) {
+        if (/\/\/\s*>>pin definition anchor end<</) 
+		{
             $in_block = 0;
             last;
         }
@@ -206,6 +232,7 @@ sub load_pin_defines {
 # Test runner script starts here
 #########################################
 
+# load pin defines from source 'include' directory main.hpp
 load_pin_defines();
 
 $ts = timestamp();
@@ -215,7 +242,7 @@ GetOptions('f=s' => \$test_file) or die "Usage: $0 -f <filename>\n";
 
 if ( not defined $test_file or not -f $test_file ) 
 {
-    die "Missing -f <filename> or .test file does not exist\n";
+    die "Missing -f <filename> or .test file '$test_file' does not exist\n";
 }
 
 # create log filename from input filename
@@ -237,28 +264,38 @@ open $logfh, '>', $logfile or die "Cannot open log file $logfile\n";
 open my $fh, '<', $test_file or die "Cannot open $test_file\n";
 
 # read the .test file into memory
-while (<$fh>) 
-{
+while (<$fh>) {
     chomp;
+
+    # Skip blank lines and comments
     next if /^\s*$/ || /^\s*#/;
 
-    my ($cmd, $type, @args) = split /\s*\|\s*/;
     my $line_number = $.;
 
+    # Parse command line
+    my ($cmd, $type, @args) = split /\s*\|\s*/;
+
+    # Push into test case list regardless (in case you want full info later)
     push @test_cases, {
-        cmd => $cmd,
+        cmd  => $cmd,
         type => $type,
         args => \@args,
         line => $line_number
     };
+
+    # Count only real test commands
+    $testcase_count++ unless $cmd eq "sleep" or $cmd eq "test_info";
 }
+
 close $fh;
+
+log_info("$testcase_count test cases read from $test_file");
 
 # clear any existing serial data from board
 $port->lookclear();
 
 # --- Boot output capture ---
-logit("Waiting for board startup messages...\n");
+log_info("Waiting for board startup messages...\n");
 
 my $boot_log = '';
 for (1..$boot_read_iterations) 
@@ -269,32 +306,54 @@ for (1..$boot_read_iterations)
     sleep(0.2);
 }
 
-# ✅ Validate that boot output is present and contains expected string
-my $expected_banner = "OCP NIC 3.0 DSFF Thermal Test Fixture";
-
-if (!$boot_log) {
-    logTestResult(0, "Boot output is empty — board may not have started.");
-    exit 1;
-}
-elsif (index($boot_log, $expected_banner) == -1) {
-    logTestResult(0, "Expected banner '$expected_banner' not found in boot output.");
-    exit 1;
-}
-
-logit("Boot output:\n$boot_log\n");
-# TODO align with firmware boot error messages
-if ( $boot_log =~ /(ERROR|FAIL)/i ) 
+# Validate that boot output is present and contains expected banner string
+if (!$boot_log) 
 {
-    logit("\e[1;35m[WARNING]\e[0m Boot output contains potential error(s)! Check boot output carefully.\n");
+    logTestResult(FAIL, "Boot output is empty — board may not have started.");
+    exit 1;
 }
 else
 {
-	logTestResult(1, "Boot banner found. Board startup successful.\n");
+	logTestResult(PASS, "Boot output captured");
+	$testcase_count++;
+	log_info("Internal test case added, new total is $testcase_count");
 }
 
-logit("=== Starting test cases ===\n\n");
+logit("Boot output:\n$boot_log\n");
 
+# sanity check to make sure board output the expected boot info
+if (index($boot_log, $expected_banner) == -1) 
+{
+    logTestResult(FAIL, "Expected banner '$expected_banner' not found in boot output.");
+    exit 1;
+}
+else
+{
+	logTestResult(PASS, "Boot banner found. Board startup successful.\n");
+	$testcase_count++;		# update count to reflect internal boot banner test (not in .test file)
+	log_info("Internal test case added, new total is $testcase_count");
+}
 
+# parse 'OCP NIC 3.0 DSFF Thermal Test Fixture V1.0.8 Board Rev X02' (grab the board revision)
+if ( $boot_log =~ /Board Rev X(\d+)/ )
+{
+	if ( defined($1) )
+	{
+		log_info("Testing on board revision X$1\n");
+	}
+	else
+	{
+		log_warn("Cannot read board revision");
+	}
+}
+
+# TODO align with firmware boot error messages
+if ( $boot_log =~ /(ERROR|FAIL)/i ) 
+{
+    log_warm("Boot output contains potential error(s)! Check boot output carefully.\n");
+}
+
+logit("\n=== Starting test cases; Input file: $test_file ($testcase_count test cases) ===\n\n");
 
 # --- Run each test case ---
 foreach my $test (@test_cases) 
@@ -305,7 +364,15 @@ foreach my $test (@test_cases)
     my $line = $test->{line};
 	$line_no = sprintf("%3d", $line);
 
-	logit("$ts \e[90m[TEST]\e[0m line $line_no: $cmd :: $type :: @args\n");
+	if ( $cmd eq 'test_info' )
+	{
+		# format is test_info | title | description to identify a test case
+		print "$ts \e[36m[TEST] $type :: @args\e[0m\n";
+		print $logfh "$ts [TEST] $type :: @args\n";
+		next;
+	}
+
+	logit("$ts \e[90m[LINE]\e[0m $line_no: $cmd :: $type :: @args\n");
 
     $ts = timestamp();
 
@@ -313,12 +380,10 @@ foreach my $test (@test_cases)
     if ($cmd eq 'sleep') 
 	{
         my $duration_ms = $args[0] || 0;
-        my $comment = $args[1] || '';
+        my $comment = $args[1] || 'no comment provided for this sleep delay';
 
-        logit("$ts \e[90m[INFO]\e[0m Sleeping for $duration_ms ms. $comment\n");
+        log_info("Sleeping for $duration_ms msec :: $comment\n\n");
         usleep($duration_ms * 1000);
-
-        print "\n";
         next;
     }
 
@@ -327,7 +392,7 @@ foreach my $test (@test_cases)
 	{
         $cmd = $last_cmd;
 
-        logit("$ts \e[35m[CONT]\e[0m $line_no: $cmd :: $type :: @args\n");
+        logit("$ts \e[90m[CONT]\e[0m $line_no: $cmd :: $type :: @args\n");
     } 
 	else 
 	{
@@ -346,7 +411,7 @@ foreach my $test (@test_cases)
         $port->write("$cmd\r\n");
         usleep(100_000);
 		$line_no = sprintf("%3d", $line);
-        logit("$ts \e[33m[SENT]\e[0m '$last_cmd'\n");
+        logit("$ts \e[33m[SENT]\e[0m '$cmd'\n");		# FIXME?
 
         my $start_time = time();
         $response = '';
@@ -391,7 +456,6 @@ foreach my $test (@test_cases)
 
 			# if the subroutine exists, prep to call it
             $TestValidations::ts = $ts;
-            $TestValidations::logfh = $logfh;
             $TestValidations::logger = $logref;
 
 			# call the subroutine; it logs errors and udpates metrics
@@ -404,7 +468,8 @@ foreach my $test (@test_cases)
     } 
 	elsif (exists $dispatch{$type}) 
 	{
-		# use the dispatch subroutine for the test type
+		# use the dispatch subroutine for the test type - void calls because
+		# subroutines call logger which handles pass/fail and total metrics
         $dispatch{$type}->(@args);
     } 
 	else 
@@ -421,6 +486,12 @@ logit("\n=== TEST SUMMARY ===\n");
 logit("Total tests:\t$total\n");
 logit("Passed:      \t$passed\n");
 logit("Failed:      \t$failed\n");
+
+# sanity check for skipped tests or premature function exits
+if ( $total != $testcase_count )
+{
+	logTestResult(FAIL, "Mismatch between test cases ($testcase_count) in input file and tests actually run ($total)!");
+}
 
 print "\n";
 
