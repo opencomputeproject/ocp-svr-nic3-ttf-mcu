@@ -111,12 +111,16 @@ sub logit
 sub log_info 
 {
     my ($msg) = @_;
+
+	$ts = timestamp();
     logit("$ts \e[90m[INFO]\e[0m $msg"); 
 }
 
 sub log_warn 
 {
     my ($msg) = @_;
+
+	$ts = timestamp();
     logit("$ts \e[35m[WARN]\e[0m $msg"); 
 }
 
@@ -490,8 +494,10 @@ while ( $loop_counter-- )
 			my $duration_sec = $args[0] || 1;
 			my $comment = $args[1] || 'no comment provided for this sleep delay';
 
+			$ts = timestamp();
 			log_info("Sleeping for $duration_sec sec :: $comment\n\n");
 			sleep($duration_sec);
+			$ts = timestamp();
 			next;
 		}
 
