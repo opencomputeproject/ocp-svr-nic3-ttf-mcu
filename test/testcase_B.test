@@ -5,7 +5,7 @@
 
 test_info			| Use Case B		| 1 SFF board inserted only
 
-# Validate PRSNT pins to insure 2 boards are present
+# Validate PRSNT pins to insure only 1 board is present
 test_info			| Chk PRSNT pins	| Verify 1 card is inserted
 cards 				| match 			| Card present in slot 1
 
@@ -27,7 +27,7 @@ eeprom show 		| match 			| EEPROM found at SMB address 0x50 in slot 1
 test_info			| Power up card		| Check seq and output pins, scan chain
 power up card 		| match 			| Power up sequence complete
 +					| val_scan()		| validate scan chain register
-sleep 				| sleep 			| 500 | wait for power to come up
+sleep 				| sleep 			| 1 | wait for power to come up
 read MAIN_PWR_EN	| read_pin 			| 1 | Output
 read AUX_PWR_EN 	| read_pin 			| 1 | Output
 
@@ -38,9 +38,12 @@ eeprom show 		| match 			| EEPROM found at SMB address 0x50 in slot 1
 # Power off card
 test_info			| Power off			| Verify power status and signals
 power down card		| match				| Power down sequence complete
-sleep 				| sleep 			| 500 | wait for power to go off
+sleep 				| sleep 			| 1 | wait for power to go off
 read MAIN_PWR_EN	| read_pin 			| 0 | Output
 read AUX_PWR_EN 	| read_pin 			| 0 | Output
 power status 		| match 			| slot 1 is powered down
 test_info			| Sanity check		| power status checks this but do it manually
 read NIC_PWR_GOOD_OCP1 | read_pin		| 0 | Input
+
+# end of test - sleep in case test is looped
+sleep				| sleep				| 5 | delay between loops if repeating tests

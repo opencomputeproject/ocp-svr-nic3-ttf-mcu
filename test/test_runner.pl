@@ -51,12 +51,20 @@ my $expected_banner = "OCP NIC 3.0 DSFF Thermal Test Fixture";
 my $cmd;
 my $testcase_count = 0;
 my %config;
+my $loop_counter = 1;
+my $loops_to_run = 1;		# default if -c <loops> is not in command line
+my $loop_no = 0;			# start at zero so first loop is loop #1
+my $total_elapsed = 0;
+my $loop_elapsed;
+my $overall_start;
+my $loop_start;
 
 # ----- CONFIG -----
 my $port_name = "/dev/tty.usbmodem1443201";
 my $baud = 115200;
 my $response_timeout = 5;   # seconds
 my $boot_read_iterations = 15;
+my $internal_testcases = 0;
 
 # --- Helper: Timestamp ---
 sub timestamp {
@@ -84,7 +92,7 @@ sub logTestResult
         print $logfh "$ts [FAIL] $message\n";
         $failed++;
     }
-    print "\n";
+#    print "\n";
 }
 
 # --- Helper: Logger w/out timestamp or [TYPE] ---
@@ -260,14 +268,28 @@ sub load_pin_defines
     close $fh;
 }
 
+sub format_elapsed {
+    my $seconds = shift;
+
+    my $hours   = int($seconds / 3600);
+    my $minutes = int(($seconds % 3600) / 60);
+    my $secs    = $seconds % 60;
+
+    return sprintf("%02d:%02d:%02d", $hours, $minutes, $secs);
+}
+
 #########################################
 # Test runner script starts here
 #########################################
 
 $ts = timestamp();
+$overall_start = time();
 
 # get command line options
-GetOptions('f=s' => \$test_file) or die "Usage: $0 -f <filename>\n";
+GetOptions(
+	'f=s' => \$test_file,
+	'c=i' => \$loops_to_run,
+) or die "Usage: $0 -f <testfile> [-c <loop_count>]\n";
 
 if ( not defined $test_file or not -f $test_file ) 
 {
@@ -299,7 +321,8 @@ $port->read_const_time(2000); # 2 second read timeout
 open my $fh, '<', $test_file or die "Cannot open $test_file\n";
 
 # read the .test file into memory
-while (<$fh>) {
+while (<$fh>) 
+{
     chomp;
 
     # Skip blank lines and comments
@@ -325,6 +348,7 @@ while (<$fh>) {
 close $fh;
 
 log_info("$testcase_count test cases read from $test_file\n");
+my $testcases_in_file = $testcase_count;
 
 # clear any existing serial data from board
 $port->lookclear();
@@ -350,8 +374,8 @@ if (!$boot_log)
 else
 {
 	logTestResult(PASS, "Boot output captured");
-	$testcase_count++;
-	log_info("Internal testcase added for boot output capture, new total is $testcase_count\n");
+	$internal_testcases++;
+	log_info("Internal testcase added for boot output capture, new total is $internal_testcases\n");
 }
 
 logit("Boot output:\n$boot_log\n");
@@ -365,8 +389,8 @@ if (index($boot_log, $expected_banner) == -1)
 else
 {
 	logTestResult(PASS, "Boot banner found. Board startup successful.");
-	$testcase_count++;
-	log_info("Internal testcase added for boot banner presence, new total is $testcase_count\n");
+	$internal_testcases++;
+	log_info("Internal testcase added for boot banner presence, new total is $internal_testcases\n");
 }
 
 if ($boot_log =~ /V([\d\.]+)/) 
@@ -375,8 +399,8 @@ if ($boot_log =~ /V([\d\.]+)/)
 	if ($fw eq $config{FIRMWARE_VERSION}) 
 	{
 		logTestResult(PASS, "Firmware version '$fw 'OK\n");
-		$testcase_count++;
-		log_info("Internal testcase added for firmware version, new total is $testcase_count\n");
+		$internal_testcases++;
+		log_info("Internal testcase added for firmware version, new total is $internal_testcases\n");
 	} 
 	else 
 	{
@@ -407,8 +431,8 @@ if ( $boot_log =~ /Board Rev (X\d+)/ )
 			exit(1);
 		}
 
-		$testcase_count++;
-		log_info("Internal testcase added for board revision, new total is $testcase_count\n");
+		$internal_testcases++;
+		log_info("Internal testcase added for board revision, new total is $internal_testcases\n");
 	}
 	else
 	{
@@ -423,145 +447,208 @@ if ( $boot_log =~ /(ERROR|FAIL)/i )
     log_warm("Boot output contains potential error(s)! Check boot output carefully.\n");
 }
 
-logit("\n=== Starting test cases; Input file: $test_file ($testcase_count test cases) ===\n\n");
+log_info("$internal_testcases internal testcases added to test load\n");
+log_info("Input file:\t$test_file\n");
+log_info("Testcases:\t$testcase_count\n");
+log_info("Iterations:\t$loops_to_run\n") if ( $loops_to_run > 1 );
+log_info("=== S T A R T I N G   T E S T ===\n\n");
 
-# --- Run each test case ---
-foreach my $test (@test_cases) 
+$loop_counter = $loops_to_run;
+while ( $loop_counter-- )
 {
-    $cmd = $test->{cmd};
-    my $type = $test->{type};
-    my @args = @{ $test->{args} };
-    my $line = $test->{line};
-	$line_no = sprintf("%3d", $line);
-
-	if ( $cmd eq 'test_info' )
+	$loop_start = time();
+	if ( $loops_to_run > 1 )
 	{
-		# format is test_info | title | description to identify a test case
-		print "$ts \e[36m[TEST] $type :: @args\e[0m\n";
-		print $logfh "$ts [TEST] $type :: @args\n";
-		next;
+		$loop_no++;
+		log_info("=== Starting test iteration $loop_no of $loops_to_run ===\n");
 	}
 
-	logit("$ts \e[90m[LINE]\e[0m $line_no: $cmd :: $type :: @args\n");
-
-    $ts = timestamp();
-
-	# sleep is a local command neither dispatched nor subroutine based
-    if ($cmd eq 'sleep') 
+	# --- Run each test case ---
+	foreach my $test (@test_cases) 
 	{
-        my $duration_ms = $args[0] || 0;
-        my $comment = $args[1] || 'no comment provided for this sleep delay';
+		$cmd = $test->{cmd};
+		my $type = $test->{type};
+		my @args = @{ $test->{args} };
+		my $line = $test->{line};
+		$line_no = sprintf("%3d", $line);
 
-        log_info("Sleeping for $duration_ms msec :: $comment\n\n");
-        usleep($duration_ms * 1000);
-        next;
-    }
-
-	# process commands from the .test file
-    if ($cmd =~ /^\s*\+\s*$/) 
-	{
-		# continuation line: re-use last command for another validation
-        $cmd = $last_cmd;
-
-        logit("$ts \e[90m[CONT]\e[0m $line_no: $cmd :: $type :: @args\n");
-    } 
-	else 
-	{
-		# save command for continuation lines
-        $last_cmd = $cmd;
-
-		# for read and write commands, allow use of symbolic names for pins
-		# eg READ MAIN_PWR_EN
-		if ($cmd =~ /^(read|write)\b/) 
+		if ( $cmd eq 'test_info' )
 		{
-			$cmd =~ s/\b(\w+)\b/
-				exists $pin_alias{$1} ? $pin_alias{$1} : $1
-			/eg;
+			# format is test_info | title | description to identify a test case
+			print "$ts \e[36m[TEST] $type :: @args\e[0m\n";
+			print $logfh "$ts [TEST] $type :: @args\n";
+			next;
 		}
 
-        $port->write("$cmd\r\n");
-        usleep(100_000);
-		$line_no = sprintf("%3d", $line);
-        logit("$ts \e[33m[SENT]\e[0m '$cmd'\n");		# FIXME?
+		logit("$ts \e[90m[LINE]\e[0m $line: $cmd :: $type :: @args\n");
 
-        my $start_time = time();
-        $response = '';
+		$ts = timestamp();
 
-        while (time() - $start_time < $response_timeout) 
+		# sleep is a local command neither dispatched nor subroutine based
+		if ($cmd eq 'sleep') 
 		{
-            my ($count, $chunk) = $port->read(512);
-            if ($count) 
-			{
-                $response .= $chunk;
-                last if ($chunk =~ /dsff[1]>$/);
-            } 
-			else 
-			{
-                usleep(200_000);
-            }
-        }
+			my $duration_sec = $args[0] || 0;
+			my $comment = $args[1] || 'no comment provided for this sleep delay';
 
-        $response ||= '';
-        $response =~ s/^[^\r\n]*[\r\n]+//;
-        $response =~ s/^dsff\[\d+\]>\s*//mg;
+			log_info("Sleeping for $duration_sec sec :: $comment\n\n");
+			sleep($duration_sec);
+			next;
+		}
 
-        ($response_oneline = $response) =~ s/[\r\n]+/ /g;
-        $response_oneline =~ s/\s+/ /g;
-
-        my $ts_resp = timestamp();
-        logit("$ts_resp \e[34m[RECV]\e[0m $response_oneline\n");
-    }
-
-    ### --- Evaluate the test type ---
-    if ($type =~ /^(\w+)\(\)$/) 
-	{
-		# validation subroutine setup
-        my $subroutine = $1;
-        my ($expected) = @args;
-
-
-        if (TestValidations->can($subroutine)) 
+		# process commands from the .test file that's in memory
+		if ($cmd =~ /^\s*\+\s*$/) 
 		{
-			# suppress warning about only using once
-			no warnings 'once';
+			# continuation line: re-use last command for another validation
+			$cmd = $last_cmd;
 
-			# if the subroutine exists, prep to call it
-            $TestValidations::ts = $ts;
-            $TestValidations::logger = $logref;
-
-			# call the subroutine; it logs errors and udpates metrics
-            TestValidations->$subroutine($response_oneline, $expected);
-        } 
+			logit("$ts \e[90m[CONT]\e[0m $line_no: $cmd :: $type :: @args\n");
+		} 
 		else 
 		{
-            logTestResult(FAIL, "Unknown validation subroutine '$subroutine()'");
-        }
-    } 
-	elsif (exists $dispatch{$type}) 
-	{
-		# use the dispatch subroutine for the test type - void calls because
-		# subroutines call logger which handles pass/fail and total metrics
-        $dispatch{$type}->(@args);
-    } 
-	else 
-	{
-        logTestResult(FAIL, "Unknown test type '$type' on line $line");
-    }
+			# save command for continuation lines
+			$last_cmd = $cmd;
 
-    logit("\n");
+			# for read and write commands, allow use of symbolic names for pins
+			# eg READ MAIN_PWR_EN
+			if ($cmd =~ /^(read|write)\b/) 
+			{
+				$cmd =~ s/\b(\w+)\b/
+					exists $pin_alias{$1} ? $pin_alias{$1} : $1
+				/eg;
+			}
+
+			eval {
+				my $written = $port->write("$cmd\r\n");
+
+				unless (defined $written) {
+					die "Serial port send returned undef for command: $cmd\n";
+				}
+
+				if ($written != length("$cmd\r\n")) {
+					die "Serial port only wrote $written of " . length("$cmd\r\n") . " bytes for command: $cmd\n";
+				}
+
+				1;  # signal success
+			} or do {
+				my $error = $@ || 'Unknown error';
+				print STDERR "Serial port write failed: $error";
+				exit 1;
+			};
+
+#			$port->write("$cmd\r\n");
+			usleep(100_000);
+			$line_no = sprintf("%3d", $line);
+			logit("$ts \e[33m[SENT]\e[0m '$cmd'\n");		# FIXME?
+
+			my $start_time = time();
+			$response = '';
+
+			while (time() - $start_time < $response_timeout) 
+			{
+#				my ($count, $chunk) = $port->read(512);
+				my ($count, $chunk);
+
+				eval {
+					($count, $chunk) = $port->read(512);
+
+					unless (defined $count && defined $chunk) {
+						die "Serial port read returned undef values. Check connection & retry.\n";
+					}
+
+					1;  # success flag
+				} or do {
+					my $error = $@ || 'Unknown error';
+					print STDERR "Serial port read failed: $error";
+					exit 1;
+				};
+
+				if ($count) 
+				{
+					$response .= $chunk;
+					last if ($chunk =~ /dsff[1]>$/);
+				} 
+				else 
+				{
+					usleep(200_000);
+				}
+			}
+
+			$response ||= '';
+			$response =~ s/^[^\r\n]*[\r\n]+//;
+			$response =~ s/^dsff\[\d+\]>\s*//mg;
+
+			($response_oneline = $response) =~ s/[\r\n]+/ /g;
+			$response_oneline =~ s/\s+/ /g;
+
+			my $ts_resp = timestamp();
+			logit("$ts_resp \e[34m[RECV]\e[0m $response_oneline\n");
+		}
+
+		### --- Evaluate the test type ---
+		if ($type =~ /^(\w+)\(\)$/) 
+		{
+			# validation subroutine setup
+			my $subroutine = $1;
+			my ($expected) = @args;
+
+
+			if (TestValidations->can($subroutine)) 
+			{
+				# suppress warning about only using once
+				no warnings 'once';
+
+				# if the subroutine exists, prep to call it
+				$TestValidations::ts = $ts;
+				$TestValidations::logger = $logref;
+
+				# call the subroutine; it logs errors and udpates metrics
+				TestValidations->$subroutine($response_oneline, $expected);
+			} 
+			else 
+			{
+				logTestResult(FAIL, "Unknown validation subroutine '$subroutine()'");
+			}
+		} 
+		elsif (exists $dispatch{$type}) 
+		{
+			# use the dispatch subroutine for the test type - void calls because
+			# subroutines call logger which handles pass/fail and total metrics
+			$dispatch{$type}->(@args);
+		} 
+		else 
+		{
+			logTestResult(FAIL, "Unknown test type '$type' on line $line");
+		}
+
+		logit("\n");
+	}
+
+	if ( $loops_to_run > 1 )
+	{
+		$loop_elapsed = time() - $loop_start;
+		my $format = format_elapsed($loop_elapsed);
+		log_info("Iteration elapsed time: $format\n");
+	}
 }
+
+$total_elapsed = time() - $overall_start;
+my $format = format_elapsed($total_elapsed);
+log_info("Overall elapsed time: $format\n");
 
 $port->close;
 
 logit("\n=== TEST SUMMARY ===\n");
-logit("Total tests:\t$total (includes internal testcases)\n");
+logit("Iterations:  \t$loops_to_run\n"); if $loops_to_run > 1;
+logit("Testcases:   \t$testcase_count\n");
+logit("Total tests:\t$total (includes $internal_testcases internal testcases)\n");
 logit("Passed:      \t$passed\n");
 logit("Failed:      \t$failed\n");
 
 # sanity check for skipped tests or premature function exits
-if ( $total != $testcase_count )
+my $expected_total = $internal_testcases + ($loops_to_run * $testcase_count);
+if ( $total != $expected_total )
 {
-	log_warn("Mismatch between testcase count ($testcase_count) in input file and tests actually run ($total)!");
+	log_warn("Mismatch between testcase count ($expected_total) in input file and tests actually run ($total)!");
 }
 
 print "\n";

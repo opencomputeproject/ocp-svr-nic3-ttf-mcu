@@ -6,5 +6,4 @@
 .pio/build/samd21j18a/libFrameworkArduino*.
 .pio/build/dsff/
 .DS_Store
-test/dual_boards.out
-test/dual_boards.out
+test/*.out
