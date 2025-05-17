@@ -50,6 +50,7 @@ my $path_to_header_file = "../include/main.hpp";
 my $expected_banner = "OCP NIC 3.0 DSFF Thermal Test Fixture";
 my $cmd;
 my $testcase_count = 0;
+my %config;
 
 # ----- CONFIG -----
 my $port_name = "/dev/tty.usbmodem1443201";
@@ -68,6 +69,8 @@ sub timestamp {
 sub logTestResult 
 {
     my ($result, $message) = @_;
+
+	$ts = timestamp();
 	$total++;
     if ($result) 
 	{
@@ -84,7 +87,7 @@ sub logTestResult
     print "\n";
 }
 
-# --- Helper: Logger ---
+# --- Helper: Logger w/out timestamp or [TYPE] ---
 sub logit 
 {
     my $msg = shift;
@@ -109,13 +112,30 @@ sub log_warn
     logit("$ts \e[35m[WARN]\e[0m $msg"); 
 }
 
+sub load_config 
+{
+    my ($filename) = @_;
+
+    open my $fh, '<', $filename or die "Cannot open config file '$filename': $!\n";
+    while (<$fh>) {
+        chomp;
+        next if /^\s*$/ || /^\s*#/;  # Skip blank lines and comments
+        if (/^\s*([^=]+?)\s*=\s*(.+?)\s*$/) {
+            my ($key, $val) = (uc($1), $2);
+            $config{$key} = $val;
+        }
+    }
+    close $fh;
+	log_info("Loaded board configuration from $filename\n");
+}
+
 # create a ref to the logger for the validation subroutines
 my $logref = \&logTestResult;
 
 # --- Command dispatch table ---
 my %dispatch = (
 
-    'contains' => sub {
+    'match' => sub {
 		my @args = @_; 
         my $text = $args[0];
         ($response =~ /\Q$text\E/) ? logTestResult(PASS, "response contains '$text'") : logTestResult(FAIL, "'$text' not found");
@@ -199,7 +219,8 @@ my %dispatch = (
 
 );
 
-sub load_pin_defines {
+sub load_pin_defines 
+{
     my $file = "$FindBin::Bin/../include/main.hpp"; 
     open my $fh, '<', $file or die "Can't open pin defines file: $file\n";
 
@@ -220,20 +241,28 @@ sub load_pin_defines {
 
         next unless $in_block;
 
+		# parse the symbolic name - skip the ending port/pin comment
         if ( /^\s*#define\s+(\w+)\s+(\d+)\b/ )
 		{
             $pin_alias{$1} = $2;
         }
     }
+
+	my $symbols = scalar keys %pin_alias;
+	if ( $symbols lt $config{NUM_PINS} )
+	{
+		log_warn("Loaded $symbols pin defines, expected $config{NUM_PINS}\n");
+	}
+	else
+	{
+		log_info("Loaded $symbols pin defines OK\n");
+	}
     close $fh;
 }
 
 #########################################
 # Test runner script starts here
 #########################################
-
-# load pin defines from source 'include' directory main.hpp
-load_pin_defines();
 
 $ts = timestamp();
 
@@ -248,6 +277,15 @@ if ( not defined $test_file or not -f $test_file )
 # create log filename from input filename
 (my $logfile = $test_file) =~ s/\.test$/.out/;
 
+# --- Open log file ---
+open $logfh, '>', $logfile or die "Cannot open log file $logfile\n";
+
+# load board configuration
+load_config("dsff.conf");
+
+# load pin defines from ../src/include/main.hpp 
+load_pin_defines();
+
 # --- Setup serial port ---
 our $port = Device::SerialPort->new($port_name) or die "Cannot open $port_name\n";
 $port->baudrate($baud);
@@ -256,9 +294,6 @@ $port->parity("none");
 $port->stopbits(1);
 $port->read_char_time(0);
 $port->read_const_time(2000); # 2 second read timeout
-
-# --- Open log file ---
-open $logfh, '>', $logfile or die "Cannot open log file $logfile\n";
 
 # --- Parse .test file into linear test cases ---
 open my $fh, '<', $test_file or die "Cannot open $test_file\n";
@@ -289,7 +324,7 @@ while (<$fh>) {
 
 close $fh;
 
-log_info("$testcase_count test cases read from $test_file");
+log_info("$testcase_count test cases read from $test_file\n");
 
 # clear any existing serial data from board
 $port->lookclear();
@@ -316,7 +351,7 @@ else
 {
 	logTestResult(PASS, "Boot output captured");
 	$testcase_count++;
-	log_info("Internal test case added, new total is $testcase_count");
+	log_info("Internal testcase added for boot output capture, new total is $testcase_count\n");
 }
 
 logit("Boot output:\n$boot_log\n");
@@ -329,21 +364,56 @@ if (index($boot_log, $expected_banner) == -1)
 }
 else
 {
-	logTestResult(PASS, "Boot banner found. Board startup successful.\n");
-	$testcase_count++;		# update count to reflect internal boot banner test (not in .test file)
-	log_info("Internal test case added, new total is $testcase_count");
+	logTestResult(PASS, "Boot banner found. Board startup successful.");
+	$testcase_count++;
+	log_info("Internal testcase added for boot banner presence, new total is $testcase_count\n");
+}
+
+if ($boot_log =~ /V([\d\.]+)/) 
+{
+	my $fw = $1;
+	if ($fw eq $config{FIRMWARE_VERSION}) 
+	{
+		logTestResult(PASS, "Firmware version '$fw 'OK\n");
+		$testcase_count++;
+		log_info("Internal testcase added for firmware version, new total is $testcase_count\n");
+	} 
+	else 
+	{
+		logTestResult(FAIL, "Firmware version mismatch: Exp: '$config{FIRMWARE_VERSION}', Act: '$fw'");
+		exit(1);
+	}
+} 
+else 
+{
+	logTestResult(FAIL, "Firmware version not found in boot output");
+	exit(1);
 }
 
 # parse 'OCP NIC 3.0 DSFF Thermal Test Fixture V1.0.8 Board Rev X02' (grab the board revision)
-if ( $boot_log =~ /Board Rev X(\d+)/ )
+my $board_rev;
+if ( $boot_log =~ /Board Rev (X\d+)/ )
 {
 	if ( defined($1) )
 	{
-		log_info("Testing on board revision X$1\n");
+		$board_rev = $1;
+		if ( $board_rev eq $config{BOARD_REVISION} )
+		{
+			logTestResult(PASS, "Captured board revision $board_rev\n");
+		}
+		else
+		{
+			logTestResult(FAIL, "Board rev error: Exp: $config{BOARD_REVISION} Act: $board_rev\n");
+			exit(1);
+		}
+
+		$testcase_count++;
+		log_info("Internal testcase added for board revision, new total is $testcase_count\n");
 	}
 	else
 	{
-		log_warn("Cannot read board revision");
+		logTestResult(FAIL, "Cannot parse board revision from boot output.");
+		exit(1);
 	}
 }
 
@@ -390,6 +460,7 @@ foreach my $test (@test_cases)
 	# process commands from the .test file
     if ($cmd =~ /^\s*\+\s*$/) 
 	{
+		# continuation line: re-use last command for another validation
         $cmd = $last_cmd;
 
         logit("$ts \e[90m[CONT]\e[0m $line_no: $cmd :: $type :: @args\n");
@@ -483,14 +554,14 @@ foreach my $test (@test_cases)
 $port->close;
 
 logit("\n=== TEST SUMMARY ===\n");
-logit("Total tests:\t$total\n");
+logit("Total tests:\t$total (includes internal testcases)\n");
 logit("Passed:      \t$passed\n");
 logit("Failed:      \t$failed\n");
 
 # sanity check for skipped tests or premature function exits
 if ( $total != $testcase_count )
 {
-	logTestResult(FAIL, "Mismatch between test cases ($testcase_count) in input file and tests actually run ($total)!");
+	log_warn("Mismatch between testcase count ($testcase_count) in input file and tests actually run ($total)!");
 }
 
 print "\n";

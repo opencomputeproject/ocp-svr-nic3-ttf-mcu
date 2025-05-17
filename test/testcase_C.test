@@ -3,32 +3,29 @@
 # functionality
 ###################################################
 
-test_info			| Use Case C		| DSFF 2 boards inserted
-
-vers 				| contains 			| Firmware version 1.0.8
-+ 					| capture 			| Firmware version 1.0.8 built on (.*)
+test_info			| Use Case C		| 2 SFF boards inserted
 
 # Validate PRSNT pins to insure 2 boards are present
 test_info			| Chk PRSNT pins	| Verify 2 cards are inserted
-cards 				| contains 			| Cards present in slots 1 and 2
+cards 				| match 			| Cards present in slots 1 and 2
 
 # Verify board booted with card 1 selected
 test_info			| Chk slot #		| Verify board booted to slot 1
-slot 				| contains 			| Current slot selected is 1
+slot 				| match 			| Current slot selected is 1
 
 # Verify card in slot 1 is powered down at boot
 # NOTE: power status only works on the currently selected card, so no
 # way to check slot 2 power status right now (checked later)
 test_info			| Card 1 power		| Card 1 should be off
-power status 		| contains 			| slot 1 is powered down
+power status 		| match 			| slot 1 is powered down
 
 # Verify EEPROM for slot 1 is found (and capture data)
-test_info			| slot 1 EEPROM		| Verify FRU is present
-eeprom show 		| contains 			| FRU EEPROM found at SMB address 0x50 in slot 1
+test_info			| slot 1 EEPROM		| Verify FRU is present w/power off
+eeprom show 		| match 			| EEPROM found at SMB address 0x50 in slot 1
 
 # Power up card 1 and verify MAIN and AUX are active
 test_info			| Power up card		| Check seq and output pins, scan chain
-power up card 		| contains 			| Power up sequence complete
+power up card 		| match 			| Power up sequence complete
 +					| val_scan()		| validate scan chain register
 sleep 				| sleep 			| 500 | wait for power to come up
 read MAIN_PWR_EN	| read_pin 			| 1 | Output
@@ -36,28 +33,28 @@ read AUX_PWR_EN 	| read_pin 			| 1 | Output
 
 # Switch to SLOT 2 and verify I2C addresses and count
 test_info			| switch to slot 2	| Verify switch and check I2C
-slot 2 				| contains 			| Slot changed to 2
+slot 2 				| match 			| Slot changed to 2
 + 					| val_i2c_addr() 	| 82
 + 					| val_i2c_addr() 	| 112
 + 					| val_i2c_cnt() 	| 2
 
 # Verify EEPROM for slot 2 is found (and capture data)
 test_info			| slot 2 EEPROM		| Verify FRU found
-eeprom show 		| contains 			| FRU EEPROM found at SMB address 0x52 in slot 2
+eeprom show 		| match 			| EEPROM found at SMB address 0x52 in slot 2
 
 # Verify slot 2 card is powered down, power it up, and validate
 test_info			| Card 2			| Verify card is powered up OK
-power status 		| contains 			| slot 2 is powered down
-power up card 		| contains 			| Power up sequence complete
+power status 		| match 			| slot 2 is powered down
+power up card 		| match 			| Power up sequence complete
 +					| val_scan()		| validate scan chain register
 sleep 				| sleep 			| 500 | wait for card to power up
-power status 		| contains 			| slot 2 is powered up
+power status 		| match 			| slot 2 is powered up
 read MAIN_EN_OCP2 	| read_pin 			| 1 | Output
 read AUX_EN_OCP2 	| read_pin 			| 1 | Output
 
 # Switch back to slot 1 and validate I2C addresses and count should be 2
 test_info			| switch to slot 1	| Verify basic info after slot change
-slot 1 				| contains 			| Slot changed to 1
+slot 1 				| match 			| Slot changed to 1
 + 					| val_i2c_addr() 	| 80
 + 					| val_i2c_addr() 	| 112
 + 					| val_i2c_cnt() 	| 2

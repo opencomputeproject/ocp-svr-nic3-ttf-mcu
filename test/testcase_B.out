@@ -1,0 +1,122 @@
+2025-05-17 11:25:06 [INFO] Loaded board configuration from dsff.conf
+2025-05-17 11:25:06 [INFO] Loaded 43 pin defines OK
+2025-05-17 11:25:06 [INFO] 14 test cases read from testcase_B.test
+2025-05-17 11:25:06 [INFO] Waiting for board startup messages...
+2025-05-17 11:25:13 [PASS] Boot output captured
+2025-05-17 11:25:13 [INFO] Internal testcase added for boot output capture, new total is 15
+Boot output:
+
+OCP NIC 3.0 DSFF Thermal Test Fixture V1.0.8 Board Rev X02
+FLASH storage validated OK
+Press ENTER if prompt is not shown
+Initializing PCA9546 for channel 0
+  PCA9546 initialized for channel 0
+Scanning I2C bus # 0 for slot 1
+Found device at address 80 (0x50) FRU EEPROM 
+Found device at address 112 (0x70) PCA9546 
+Scan complete, 120 addresses scanned in 1865 ms
+Found 2 I2C device(s)
+
+dsff[1]> 
+2025-05-17 11:25:13 [PASS] Boot banner found. Board startup successful.
+2025-05-17 11:25:13 [INFO] Internal testcase added for boot banner presence, new total is 16
+2025-05-17 11:25:13 [PASS] Firmware version '1.0.8 'OK
+
+2025-05-17 11:25:13 [INFO] Internal testcase added for firmware version, new total is 17
+2025-05-17 11:25:13 [PASS] Captured board revision X02
+
+2025-05-17 11:25:13 [INFO] Internal testcase added for board revision, new total is 18
+
+=== Starting test cases; Input file: testcase_B.test (18 test cases) ===
+
+2025-05-17 11:25:13 [TEST] Use Case B :: 1 SFF board inserted only
+2025-05-17 11:25:13 [TEST] Chk PRSNT pins :: Verify 1 card is inserted
+2025-05-17 11:25:13 [LINE]  10: cards :: match :: Card present in slot 1
+2025-05-17 11:25:13 [SENT] 'cards'
+2025-05-17 11:25:18 [RECV] Card present in slot 1 
+2025-05-17 11:25:18 [PASS] response contains 'Card present in slot 1'
+
+2025-05-17 11:25:18 [TEST] Chk slot # :: Verify board booted to slot 1
+2025-05-17 11:25:18 [LINE]  14: slot :: match :: Current slot selected is 1
+2025-05-17 11:25:18 [SENT] 'slot'
+2025-05-17 11:25:24 [RECV] Current slot selected is 1 Use 'slot [1-2]' command to select a NIC card slot 1 or 2 dsff[1]> 
+2025-05-17 11:25:24 [PASS] response contains 'Current slot selected is 1'
+
+2025-05-17 11:25:24 [TEST] Card 1 power :: Card 1 should be off
+2025-05-17 11:25:24 [LINE]  20: power status :: match :: slot 1 is powered down
+2025-05-17 11:25:24 [SENT] 'power status'
+2025-05-17 11:25:31 [RECV] Status: card in slot 1 is powered down dsff[1]> 
+2025-05-17 11:25:31 [PASS] response contains 'slot 1 is powered down'
+
+2025-05-17 11:25:31 [TEST] slot 1 EEPROM :: Verify FRU is present w/power off
+2025-05-17 11:25:31 [LINE]  24: eeprom show :: match :: EEPROM found at SMB address 0x50 in slot 1
+2025-05-17 11:25:31 [SENT] 'eeprom show'
+2025-05-17 11:25:36 [RECV] FRU EEPROM found at SMB address 0x50 in slot 1 --- COMMON HEADER DATA Format version: 1 Int Use Area: 0 Chassis Area: 0 Board Area: 8 Product Area: 80 (not supported) MRecord Area: 232 (not supported) --- BOARD AREA DATA Language Code: 00 Mfg Date/Time: Fri Mar 22 18:33:00 2019 Bd Area Length: 72 Manufacturer: GH/O Product Name: BRCM 4P 1G BT 5720 OCP NIC Serial Number: CN7361493D009V Part Number: 0G9XC9X01 FRU File ID: 07 dsff[1]> 
+2025-05-17 11:25:36 [PASS] response contains 'EEPROM found at SMB address 0x50 in slot 1'
+
+2025-05-17 11:25:36 [TEST] Power up card :: Check seq and output pins, scan chain
+2025-05-17 11:25:36 [LINE]  28: power up card :: match :: Power up sequence complete
+2025-05-17 11:25:36 [SENT] 'power up card'
+2025-05-17 11:25:42 [RECV] Starting NIC slot 1 power up sequence, delay = 250 msec Power up sequence complete Waiting for scan chain data... scan chain shift register 0: 73FFFFFF 0.7 FAN_ON_AUX ... 0 0.6 TEMP_CRIT_N ... 1 0.5 TEMP_WARN_N ... 1 0.4 WAKE_N ... 1 0.3 PRSNTB[3]_P# ... 0 0.2 PRSNTB[2]_P# ... 0 0.1 PRSNTB[1]_P# ... 1 0.0 PRSNTB[0]_P# ... 1 1.7 LINK_SPDB_P2# ... 1 1.6 LINK_SPDA_P2# ... 1 1.5 ACT_P1# ... 1 1.4 LINK_SPDB_P1# ... 1 1.3 LINK_SPDA_P1# ... 1 1.2 ACT_PO# ... 1 1.1 LINK_SPDB_PO# ... 1 1.0 LINK_SPDA_PO# ... 1 2.7 LINK_SPDA_P5# ... 1 2.6 ACT_P4# ... 1 2.5 LINK_SPDB_P4# ... 1 2.4 LINK_SPDA_P4# ... 1 2.3 ACT_P3# ... 1 2.2 LINK_SPDB_P3# ... 1 2.1 LINK_SPDA_P3# ... 1 2.0 ACT_P2# ... 1 3.7 ACT_P7# ... 1 3.6 LINK_SPDB_P7# ... 1 3.5 LINK_SPDA_P7# ... 1 3.4 ACT_P6# ... 1 3.3 LINK_SPDB_P6# ... 1 3.2 LINK_SPDA_P6# ... 1 3.1 ACT_P5# ... 1 3.0 LINK_SPDB_P5# ... 1 dsff[1]> 
+2025-05-17 11:25:42 [PASS] response contains 'Power up sequence complete'
+
+2025-05-17 11:25:42 [LINE]  29: + :: val_scan() :: validate scan chain register
+2025-05-17 11:25:42 [CONT]  29: power up card :: val_scan() :: validate scan chain register
+2025-05-17 11:25:42 [PASS] Scan chain shift register is valid: 73FFFFFF
+
+2025-05-17 11:25:42 [LINE]  30: sleep :: sleep :: 500 wait for power to come up
+2025-05-17 11:25:42 [INFO] Sleeping for 500 msec :: wait for power to come up
+
+2025-05-17 11:25:42 [LINE]  31: read MAIN_PWR_EN :: read_pin :: 1 Output
+2025-05-17 11:25:42 [SENT] 'read 1'
+2025-05-17 11:25:49 [RECV] Output Pin 1 slot 1 (MAIN_EN) = 1 dsff[1]> 
+2025-05-17 11:25:49 [PASS] read pin 1 = 1 [Output] OK
+
+2025-05-17 11:25:49 [LINE]  32: read AUX_PWR_EN :: read_pin :: 1 Output
+2025-05-17 11:25:49 [SENT] 'read 9'
+2025-05-17 11:25:55 [RECV] Output Pin 9 slot 1 (AUX_EN) = 1 dsff[1]> 
+2025-05-17 11:25:55 [PASS] read pin 9 = 1 [Output] OK
+
+2025-05-17 11:25:55 [TEST] EEPROM status :: With power on verify FRU EEPROM
+2025-05-17 11:25:55 [LINE]  36: eeprom show :: match :: EEPROM found at SMB address 0x50 in slot 1
+2025-05-17 11:25:55 [SENT] 'eeprom show'
+2025-05-17 11:26:01 [RECV] FRU EEPROM found at SMB address 0x50 in slot 1 --- COMMON HEADER DATA Format version: 1 Int Use Area: 0 Chassis Area: 0 Board Area: 8 Product Area: 80 (not supported) MRecord Area: 232 (not supported) --- BOARD AREA DATA Language Code: 00 Mfg Date/Time: Fri Mar 22 18:33:00 2019 Bd Area Length: 72 Manufacturer: GH/O Product Name: BRCM 4P 1G BT 5720 OCP NIC Serial Number: CN7361493D009V Part Number: 0G9XC9X01 FRU File ID: 07 dsff[1]> 
+2025-05-17 11:26:01 [PASS] response contains 'EEPROM found at SMB address 0x50 in slot 1'
+
+2025-05-17 11:26:01 [TEST] Power off :: Verify power status and signals
+2025-05-17 11:26:01 [LINE]  40: power down card :: match :: Power down sequence complete
+2025-05-17 11:26:01 [SENT] 'power down card'
+2025-05-17 11:26:07 [RECV] Power down sequence complete dsff[1]> 
+2025-05-17 11:26:07 [PASS] response contains 'Power down sequence complete'
+
+2025-05-17 11:26:07 [LINE]  41: sleep :: sleep :: 500 wait for power to go off
+2025-05-17 11:26:07 [INFO] Sleeping for 500 msec :: wait for power to go off
+
+2025-05-17 11:26:07 [LINE]  42: read MAIN_PWR_EN :: read_pin :: 0 Output
+2025-05-17 11:26:08 [SENT] 'read 1'
+2025-05-17 11:26:14 [RECV] Output Pin 1 slot 1 (MAIN_EN) = 0 dsff[1]> 
+2025-05-17 11:26:14 [PASS] read pin 1 = 0 [Output] OK
+
+2025-05-17 11:26:14 [LINE]  43: read AUX_PWR_EN :: read_pin :: 0 Output
+2025-05-17 11:26:14 [SENT] 'read 9'
+2025-05-17 11:26:19 [RECV] Output Pin 9 slot 1 (AUX_EN) = 0 dsff[1]> 
+2025-05-17 11:26:19 [PASS] read pin 9 = 0 [Output] OK
+
+2025-05-17 11:26:19 [LINE]  44: power status :: match :: slot 1 is powered down
+2025-05-17 11:26:19 [SENT] 'power status'
+2025-05-17 11:26:25 [RECV] Status: card in slot 1 is powered down dsff[1]> 
+2025-05-17 11:26:25 [PASS] response contains 'slot 1 is powered down'
+
+2025-05-17 11:26:25 [TEST] Sanity check :: power status checks this but do it manually
+2025-05-17 11:26:25 [LINE]  46: read NIC_PWR_GOOD_OCP1 :: read_pin :: 0 Input
+2025-05-17 11:26:25 [SENT] 'read 36'
+2025-05-17 11:26:32 [RECV] Input Pin 36 slot 1 (NIC_PWR_GOOD_OCP1) = 0 dsff[1]> 
+2025-05-17 11:26:32 [PASS] read pin 36 = 0 [Input] OK
+
+
+=== TEST SUMMARY ===
+Total tests:	18 (includes internal testcases)
+Passed:      	18
+Failed:      	0
+
+Overall result: PASS

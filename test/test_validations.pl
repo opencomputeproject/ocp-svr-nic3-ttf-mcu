@@ -25,14 +25,14 @@ sub val_i2c_addr
 
     if ($found_i2c_map{$expected})
 	{
-		$logger->(1, "found I2C address '$expected'");
-        $rc = 1;
+		$logger->(PASS, "found I2C address '$expected'");
+        $rc = PASS;
     } 
 	else 
 	{
         my $found_list = join(", ", sort keys %found_i2c_map) || "none";
-		$logger->(0, "I2C address '$expected' not found. Devices found: '$found_list'");
-        $rc = 0;
+		$logger->(FAIL, "I2C address '$expected' not found. Devices found: '$found_list'");
+        $rc = FAIL;
     }
 
     return $rc;
@@ -46,10 +46,6 @@ sub val_i2c_cnt
 	my $found = 0;
 
     # Parse I2C addresses from response
-    # my @found_i2c = ($response =~ /Found device at address (\d+)/g);
-    # my $found = scalar @found_i2c;
-
-    # Parse I2C addresses from response
     my %found_i2c_map = ();
     while ( $response =~ /Found device at address (\d+)/g)
     {
@@ -60,13 +56,13 @@ sub val_i2c_cnt
     if ($found >= $expected) 
 	{
 		$logger->(PASS, "found $found I2C devices (minimum expected $expected)");
-        $rc = 1;
+        $rc = PASS;
     } 
 	else 
 	{
         my $found_list = join(", ", sort keys %found_i2c_map) || "none";
 		$logger->(FAIL, "only $found I2C devices found, expected at least $expected. Found addresses: $found_list");
-        $rc = 0;
+        $rc = FAIL;
     }
 
     return $rc;
