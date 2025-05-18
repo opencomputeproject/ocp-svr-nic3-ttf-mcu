@@ -890,6 +890,13 @@ int pwrCmd(int argCnt)
         {
             if ( isPowered == false )
             {
+				if ( currentSlot == 2 && readPin(AUX_PWR_EN) == 0 )
+				{
+					// hardware restricts card 2 from powering up unless AUX on card is on
+					terminalOut("Cannot power up slot 2 card unless slot 1 card AUX is on");
+					return(1);
+				}
+
                 sprintf(outBfr, "Starting NIC slot %u power up sequence, delay = %d msec", currentSlot, EEPROMData.pwr_seq_delay_msec);
                 SHOW();
 

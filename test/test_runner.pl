@@ -150,7 +150,12 @@ my %dispatch = (
     'match' => sub {
 		my @args = @_; 
         my $text = $args[0];
-        ($response =~ /\Q$text\E/) ? logTestResult(PASS, "response contains '$text'") : logTestResult(FAIL, "'$text' not found");
+
+		# trim leading/trailing whitespace from text in .test file
+		$text =~ s/^\s+|\s+$//g;
+
+		# attempt to match text with board response
+        ($response =~ /\Q$text\E/) ? logTestResult(PASS, "response contains '$text'") : logTestResult(FAIL, "'$text' not matched in board response");
     },
 
     'capture' => sub {
@@ -297,7 +302,7 @@ GetOptions(
 
 if ( not defined $test_file or not -f $test_file ) 
 {
-    die "Missing -f <filename> or .test file '$test_file' does not exist\n";
+    die "Missing -f <filename> or '$test_file' does not exist\n";
 }
 
 # create log filename from input filename
@@ -321,7 +326,6 @@ $port->stopbits(1);
 $port->read_char_time(0);
 $port->read_const_time(2000); # 2 second read timeout
 
-# --- Parse .test file into linear test cases ---
 open my $fh, '<', $test_file or die "Cannot open $test_file\n";
 
 # read the .test file into memory
@@ -337,7 +341,6 @@ while (<$fh>)
     # Parse command line
     my ($cmd, $type, @args) = split /\s*\|\s*/;
 
-    # Push into test case list regardless (in case you want full info later)
     push @test_cases, {
         cmd  => $cmd,
         type => $type,
@@ -634,6 +637,11 @@ while ( $loop_counter-- )
 		$loop_elapsed = time() - $loop_start;
 		my $format = format_elapsed($loop_elapsed);
 		log_info("Iteration elapsed time: $format\n");
+
+		$ts = timestamp();
+		log_info("Sleeping for 20 sec :: iteration delay\n\n");
+		sleep(20);
+		$ts = timestamp();
 	}
 }
 
@@ -645,8 +653,8 @@ $port->close;
 
 logit("\n=== TEST SUMMARY ===\n");
 logit("Iterations:  \t$loops_to_run\n") if $loops_to_run > 1;
-logit("Testcases:   \t$testcase_count\n");
-logit("Total tests:\t$total (includes $internal_testcases internal testcases)\n");
+logit("Testcases:   \t$testcase_count from $test_file\n");
+logit("Tests run:   \t$total (includes $internal_testcases internal testcases)\n");
 logit("Passed:      \t$passed\n");
 logit("Failed:      \t$failed\n");
 
@@ -654,6 +662,7 @@ logit("Failed:      \t$failed\n");
 my $expected_total = $internal_testcases + ($loops_to_run * $testcase_count);
 if ( $total != $expected_total )
 {
+	print "\n";
 	log_warn("Mismatch between testcase count ($expected_total) in input file and tests actually run ($total)!");
 }
 
@@ -668,7 +677,7 @@ if ($failed > 0)
    	print "*      *   *     *     *         \n";
    	print "*      *   *   *****   *****     \n";
 	print "\e[0m";    # Reset
-    print $logfh "\nOverall result: FAIL $failed test case(s)\n";
+    print $logfh "\nOverall result: FAIL -- $failed test case(s) failed\n";
 } 
 else 
 {

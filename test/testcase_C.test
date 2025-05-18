@@ -1,5 +1,5 @@
 ###################################################
-# dual_boards.test script TEST CASE C standalone
+# dual_boards.test script TEST CASE C 2 cards
 # functionality
 ###################################################
 
@@ -52,19 +52,16 @@ power status 		| match 			| slot 2 is powered up
 read MAIN_EN_OCP2 	| read_pin 			| 1 | Output
 read AUX_EN_OCP2 	| read_pin 			| 1 | Output
 
-test_info			| power off both	| power off cards for repeat tests 
+test_info			| power off both	| power off card 2 for repeat tests 
 power down card		| match				| Power down sequence complete
 power status 		| match 			| slot 2 is powered down
 slot 1				| match 			| Slot changed to 1
-power down card		| match				| Power down sequence complete
 power status 		| match 			| slot 1 is powered down
 
-# Switch back to slot 1 and validate I2C addresses and count should be 2
-test_info			| switch to slot 1	| Verify basic info after slot change
+test_info			| switch to slot 1	| Verify card 1 is still powered off
 slot 1 				| match 			| Slot changed to 1
 + 					| val_i2c_addr() 	| 80
 + 					| val_i2c_addr() 	| 112
 + 					| val_i2c_cnt() 	| 2
 
-# end of test - sleep in case test is looped
-sleep				| sleep				| 5 | delay between loops if repeating tests
+test_info			| end testcases		| Last test in this testcase

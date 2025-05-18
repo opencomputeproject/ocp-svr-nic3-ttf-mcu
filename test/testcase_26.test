@@ -1,0 +1,61 @@
+###################################################
+# dual_boards.test script TEST CASE 26 -- 2 cards
+# regress issue #26 must AUX=1 card 1 in order to
+# power up card 2
+###################################################
+
+test_info			| Use Case 26		| Regress issue #26
+
+test_info			| Chk PRSNT pins	| Verify 2 cards are inserted
+cards 				| match 			| Cards present in slots 1 and 2
+
+test_info			| Chk slot #		| Verify board booted to slot 1
+slot 				| match 			| Current slot selected is 1
+
+test_info			| Card 1 power		| Card 1 should be off
+power status 		| match 			| slot 1 is powered down
+
+test_info			| switch to slot 2	| Verify switch and check I2C
+slot 2 				| match 			| Slot changed to 2
++ 					| val_i2c_addr() 	| 82
++ 					| val_i2c_addr() 	| 112
++ 					| val_i2c_cnt() 	| 2
+
+test_info			| slot 2 EEPROM		| Verify FRU found in slot 2
+eeprom show 		| match 			| EEPROM found at SMB address 0x52 in slot 2
+
+test_info			| Card 2			| Verify card 2 cannot power up w/out AUX on slot 1 ON
+power status 		| match 			| slot 2 is powered down
+power up card 		| match 			| Cannot power up slot 2 card unless slot 1 card AUX is on
+power status 		| match 			| card in slot 2 is powered down
+read MAIN_EN_OCP2 	| read_pin 			| 0 | Output
+read AUX_EN_OCP2 	| read_pin 			| 0 | Output
+
+test_info			| switch to slot 1	| Verify basic info after slot change
+slot 1 				| match 			| Slot changed to 1
++ 					| val_i2c_addr() 	| 80
++ 					| val_i2c_addr() 	| 112
++ 					| val_i2c_cnt() 	| 2
+
+test_info			| Power up AUX_EN	| Power up card 1 AUX only
+power up aux 		| match 			| Set AUX_PWR_EN to 1
+read MAIN_PWR_EN	| read_pin 			| 0 | Output
+read AUX_PWR_EN 	| read_pin 			| 1 | Output
+power status 		| match 			| slot 1 is powered down
+
+test_info			| Card 2			| Verify card 2 can power up with AUX on slot 1 ON
+slot 2				| match				| Slot changed to 2
+power status 		| match 			| slot 2 is powered down
+power up card 		| match 			| Power up sequence complete
+power status 		| match 			| card in slot 2 is powered up
+read MAIN_EN_OCP2 	| read_pin 			| 1 | Output
+read AUX_EN_OCP2 	| read_pin 			| 1 | Output
+
+test_info			| power off both	| power off cards for repeat tests
+power down card		| match				| Power down sequence complete
+power status 		| match 			| slot 2 is powered down
+slot 1				| match 			| Slot changed to 1 
+power down card		| match				| Power is already down on NIC card
+power status 		| match 			| slot 1 is powered down
+
+test_info			| end testcases		| Last test in this testcase

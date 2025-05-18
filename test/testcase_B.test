@@ -45,5 +45,4 @@ power status 		| match 			| slot 1 is powered down
 test_info			| Sanity check		| power status checks this but do it manually
 read NIC_PWR_GOOD_OCP1 | read_pin		| 0 | Input
 
-# end of test - sleep in case test is looped
-sleep				| sleep				| 5 | delay between loops if repeating tests
+test_info			| end testcases		| Last test in this testcase
