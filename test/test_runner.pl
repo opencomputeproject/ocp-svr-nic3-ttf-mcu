@@ -59,6 +59,7 @@ my $loop_elapsed;
 my $overall_start;
 my $loop_start;
 
+
 # ----- CONFIG -----
 my $port_name = "/dev/tty.usbmodem1443201";
 my $baud = 115200;
@@ -141,8 +142,10 @@ sub load_config
 	log_info("Loaded board configuration from $filename\n");
 }
 
-# create a ref to the logger for the validation subroutines
-my $logref = \&logTestResult;
+# create refs to the logging functions for the validation subroutines
+our $logref = \&logTestResult;
+our $log_info = \&log_info;
+our $log_warn = \&log_warn;
 
 # --- Command dispatch table ---
 my %dispatch = (
@@ -609,6 +612,8 @@ while ( $loop_counter-- )
 				# if the subroutine exists, prep to call it
 				$TestValidations::ts = $ts;
 				$TestValidations::logger = $logref;
+				$TestValidations::log_info = $log_info;
+				$TestValidations::log_warn = $log_warn;
 
 				# call the subroutine; it logs errors and udpates metrics
 				TestValidations->$subroutine($response_oneline, $expected);

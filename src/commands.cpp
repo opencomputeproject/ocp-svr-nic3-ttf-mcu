@@ -118,50 +118,51 @@ uint16_t      static_pin_count = sizeof(staticPins) / sizeof(pin_mgt_t);
 typedef struct {
     uint8_t     bitNo;
     char        bitName[20];
+	uint8_t		value;
 } scan_data_t;
 
 // NOTE: This table is processed aligning with bits 31..0
-// The bitNo entry is NOT used
-const scan_data_t     scanBitNames[] = {
+// as the scan shift register is processed left to right
+scan_data_t     scanBitData[] = {
     // Byte 0
-    {7, "0.7 FAN_ON_AUX"},
-    {6, "0.6 TEMP_CRIT_N"},
-    {5, "0.5 TEMP_WARN_N"},
-    {4, "0.4 WAKE_N"},
-    {3, "0.3 PRSNTB[3]_P#"},
-    {2, "0.2 PRSNTB[2]_P#"},
-    {1, "0.1 PRSNTB[1]_P#"},
-    {0, "0.0 PRSNTB[0]_P#"},
+    {7, "0.7 FAN_ON_AUX", 0},
+    {6, "0.6 TEMP_CRIT_N", 0},
+    {5, "0.5 TEMP_WARN_N", 0},
+    {4, "0.4 WAKE_N", 0},
+    {3, "0.3 PRSNTB[3]_P#", 0},
+    {2, "0.2 PRSNTB[2]_P#", 0},
+    {1, "0.1 PRSNTB[1]_P#", 0},
+    {0, "0.0 PRSNTB[0]_P#", 0},
 
     // Byte 1
-    {15, "1.7 LINK_SPDB_P2#"},
-    {14, "1.6 LINK_SPDA_P2#"},
-    {13, "1.5 ACT_P1#"},
-    {12, "1.4 LINK_SPDB_P1#"},
-    {11, "1.3 LINK_SPDA_P1#"},
-    {10, "1.2 ACT_PO#"},
-    {9, "1.1 LINK_SPDB_PO#"},
-    {8, "1.0 LINK_SPDA_PO#"},
+    {15, "1.7 LINK_SPDB_P2#", 0},
+    {14, "1.6 LINK_SPDA_P2#", 0},
+    {13, "1.5 ACT_P1#", 0},
+    {12, "1.4 LINK_SPDB_P1#", 0},
+    {11, "1.3 LINK_SPDA_P1#", 0},
+    {10, "1.2 ACT_PO#", 0},
+    {9, "1.1 LINK_SPDB_PO#", 0},
+    {8, "1.0 LINK_SPDA_PO#", 0},
 
     // Byte 2
-    {23, "2.7 LINK_SPDA_P5#"},
-    {22, "2.6 ACT_P4#"},
-    {21, "2.5 LINK_SPDB_P4#"},
-    {20, "2.4 LINK_SPDA_P4#"},
-    {19, "2.3 ACT_P3#"},
-    {18, "2.2 LINK_SPDB_P3#"},
-    {17, "2.1 LINK_SPDA_P3#"},
-    {16, "2.0 ACT_P2#"},
+    {23, "2.7 LINK_SPDA_P5#", 0},
+    {22, "2.6 ACT_P4#", 0},
+    {21, "2.5 LINK_SPDB_P4#", 0},
+    {20, "2.4 LINK_SPDA_P4#", 0},
+    {19, "2.3 ACT_P3#", 0},
+    {18, "2.2 LINK_SPDB_P3#", 0},
+    {17, "2.1 LINK_SPDA_P3#", 0},
+    {16, "2.0 ACT_P2#", 0},
 
     // Byte 3
     {31, "3.7 ACT_P7#"},
-    {30, "3.6 LINK_SPDB_P7#"},
-    {29, "3.5 LINK_SPDA_P7#"},
-    {28, "3.4 ACT_P6#"},
-    {27, "3.3 LINK_SPDB_P6#"},
-    {26, "3.2 LINK_SPDA_P6#"},
-    {25, "3.1 ACT_P5#"},
-    {24, "3.0 LINK_SPDB_P5#"},
+    {30, "3.6 LINK_SPDB_P7#", 0},
+    {29, "3.5 LINK_SPDA_P7#", 0},
+    {28, "3.4 ACT_P6#", 0},
+    {27, "3.3 LINK_SPDB_P6#", 0},
+    {26, "3.2 LINK_SPDA_P6#", 0},
+    {25, "3.1 ACT_P5#", 0},
+    {24, "3.0 LINK_SPDB_P5#", 0},
 };
 
 static char             outBfr[OUTBFR_SIZE];
@@ -695,42 +696,95 @@ int setCmd(int argCnt)
 } // setCmd()
 
 /**
+ * @name		findPinEntry
+  * @brief  	locate entry in table corresponding to bit # 0..31 of scan chain register
+  * @param  	bit_no		bit number to search for in table entries
+  * @retval 	unsigned    index 0..31 into table, else 0xff if not found
+  * @note   	table is organized in the order the bits are in 31..0 
+  * @warning 	caller must check return value to avoid overrunning table
+  */
+unsigned findPinEntry(unsigned bit_no)
+{
+	for ( unsigned i = 0; i < 32; i++ )
+	{
+		if ( scanBitData[i].bitNo == bit_no )
+		{
+			return(i);
+		}
+	}
+
+	return(0xff);
+}
+
+/**
   * @name   queryScanChain
   * @brief  extract info from scan chain output
   * @param  displayResults  true to display results, else false
   * @retval uint32_t    32 bits of scan chain data received
   */
-uint32_t queryScanChain(bool displayResults)
+uint32_t queryScanChain(bool displayResults, bool use_1_column)
 {
     uint8_t             shift = 31;                     // starting bit # for shift operations
     char                *s = outBfr;                    // pointer to output buffer
-    const char          fmt[] = "%-20s ... %d    ";     // output format string
+    const char          fmt[] = "%-20s %d    ";     // output format string
+	const unsigned		fmtSize = 26;					// pre-calculated final length of fmt
     unsigned            i = 0;                          // indexer
+	unsigned			ndx = 0;						// used to locate a pin in the table
 
     // clock and capture scan chain data into scanShiftRegister_0
     timers_scanChainCapture();
 
-    if ( displayResults == false )
-        return(scanShiftRegister_0);
+    if ( displayResults == true )
+	{
+		sprintf(outBfr, "scan chain shift register 0: %08X", (unsigned int) scanShiftRegister_0);
+		terminalOut(outBfr);
 
-    sprintf(outBfr, "scan chain shift register 0: %08X", (unsigned int) scanShiftRegister_0);
-    terminalOut(outBfr);
+		// WARNING: This code below expects the entries in scanBitData[] to be in order of 31..0
+		// to align with incoming shifted bits from SCAN_DATA_IN
+		// first step is to load the table with the bit values from the shift register
+		while ( i < 32 )
+		{
+			scanBitData[i].value = (scanShiftRegister_0 & (1 << shift--)) ? 1 : 0;
+			i++;
+		}
 
-    // WARNING: This code below expects the entries in scanBitNames[] to be in order of 31..0
-    // to align with incoming shifted left bits from SCAN_DATA_IN
-    while ( i < 32 )
-    {
-        sprintf(s, fmt, scanBitNames[i++].bitName, (scanShiftRegister_0 & (1 << shift--)) ? 1 : 0);
-        s += 30;
-        sprintf(s, fmt, scanBitNames[i++].bitName, (scanShiftRegister_0 & (1 << shift--)) ? 1 : 0);
+		// final step is to display in the order of 0.0 - 0.7, 1.0 - 1.7 ...
+		// the order of search 0..31 is not relevant; important is to search
+		// the entire table looking for bit numbers 0..31. table is not
+		// ordered that way because it aligns with scan register 31..0 but
+		// also in order of 0.7 .. 0.0 which is inverted bit 7 then bit 0
+		// but desire is bit 0 to bit 7
+		i = 0;
+		while ( i < 32 )
+		{
+			// left column
+			ndx = findPinEntry(i);
+			if ( ndx == 0xFF )
+				break;
 
-        // increment s pointer to end of format string and add a NULL
-        s += 30;
-        *s = 0;
+			sprintf(s, fmt, scanBitData[ndx].bitName, scanBitData[ndx].value);
+			s += fmtSize;
+			i++;
 
-        terminalOut(outBfr);
-        s = outBfr;
-    }
+			if ( use_1_column == false )
+			{
+				// right column or next line if use 1 column was specified
+				ndx = findPinEntry(i);
+				if ( ndx == 0xFF )
+					break;
+				sprintf(s, fmt, scanBitData[ndx].bitName, scanBitData[ndx].value);
+
+				// increment s pointer to end of format string and add a NULL
+				i++;
+				s += fmtSize;
+			}
+
+			*s = 0;
+
+			SHOW();
+			s = outBfr;
+		}
+	}
 
     return(scanShiftRegister_0);
     
@@ -920,8 +974,8 @@ int pwrCmd(int argCnt)
                 delay(2000);
 
                 // first scan is dummy data to clock, second is real data
-                queryScanChain(false);
-                queryScanChain(true);
+                queryScanChain(false, false);
+                queryScanChain(true, false);
             }
             else
             {
@@ -1181,14 +1235,22 @@ bool isCardPresent(uint8_t slot)
   */
 int scanCmd(int argCnt)
 {
-    if ( isCardPresent(currentSlot) )
+	bool		single_column = false;
+
+	if ( argCnt == 1 )
+	{
+		if ( strcmp(tokens[1], "col") == 0 )
+			single_column = true;
+	}
+
+    if ( isCardPresent(currentSlot) && isCardPowered(currentSlot) )
     {
-        queryScanChain(false);
-        queryScanChain(true);
+        queryScanChain(false, single_column);
+        queryScanChain(true, single_column);
     }
     else
     {
-        sprintf(outBfr, "NIC card not present in selected slot %u; cannot query scan chain", currentSlot);
+        sprintf(outBfr, "NIC card not present/powered in slot %u; cannot query scan chain", currentSlot);
         SHOW();
     }
 
@@ -1250,10 +1312,28 @@ int slotCmd(int argCnt)
 
 int cardsCmd(int argCnt)
 {
-	bool 		card1, card2;
+	bool 		card1 = false, card2 = false;
+	uint8_t		present1, present2;
 
-	card1 = isCardPresent(1);
-	card2 = isCardPresent(2);
+	// refactored to enable easier test automation than using
+	// isCardPresent() - much of this code below is the same
+
+	present1 = readPin(PRSNTB0_N);
+	present1 |= (readPin(PRSNTB1_N) << 1);
+	present1 |= (readPin(PRSNTB2_N) << 2);
+	present1 |= (readPin(PRSNTB3_N) << 3);
+	if ( present1 != 0x0F )
+		card1 = true;
+
+	present2 = readPin(PRSNTB0_OCP2_N);
+	present2 |= (readPin(PRSNTB1_OCP2_N) << 1);
+	present2 |= (readPin(PRSNTB2_OCP2_N) << 2);
+	present2 |= (readPin(PRSNTB3_OCP2_N) << 3);
+	if ( present2 != 0x0F )
+		card2 = true;
+
+	sprintf(outBfr, "slot 1: %X slot 2: %X", present1, present2);
+	SHOW();
 
 	if ( card1 and card2 )
 	{
