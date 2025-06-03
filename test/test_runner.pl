@@ -253,7 +253,7 @@ my %dispatch = (
 
 		unless (defined $pin) 
 		{
-			logTestResult(FAIL, "Cannot extract pin number from command: $last_cmd");
+			logTestResult(FAIL, "Cannot extract pin number from command: $cmd");
 			return;
 		}
 
@@ -265,7 +265,8 @@ my %dispatch = (
 			(\d)                        # value
 		/xi;
 
-		if ($response =~ /$pattern/) {
+		if ($response =~ /$pattern/) 
+		{
 			my ($direction, $value) = ($1, $2);
 
 			if (lc($direction) ne lc($expected_dir)) 
@@ -287,26 +288,27 @@ my %dispatch = (
 		}
 	},
 
-    'write_pin' => sub {
-		my @args = @_; 
-        my ($pin, $value) = @args;
-        my $pattern = qr/Wrote\s+$value\s+to\s+pin\s+#\s+$pin\s+slot\s+\d+\s+\(.*?\)/i;
-        if ($response =~ /$pattern/) 
+	'write_pin' => sub {
+		my ($expected) = @_;
+		my ($pin) = $cmd =~ /write\s+(\S+)\s+\S+/;
+
+		unless (defined $pin && defined $expected) 
 		{
-            if ($response =~ /Output\s+Pin\s+$pin\b/i) 
-			{
-                logTestResult(PASS, "write pin $pin $value confirmed (Output) OK");
-            } 
-			else 
-			{
-                logTestResult(FAIL, "write pin $pin $value confirmed, but no pin direction found");
-            }
-        } 
+			logTestResult(FAIL, "write_pin: missing pin or expected value");
+			return;
+		}
+
+		my $pattern = qr/Wrote\s+\Q$expected\E\s+to\s+pin\s+#\s+\Q$pin\E\s+slot\s+\d+\s+\(.*?\)/i;
+
+		if ($response =~ $pattern) 
+		{
+			logTestResult(PASS, "Write pin $pin $expected confirmed OK");
+		} 
 		else 
 		{
-            logTestResult(FAIL, "write pin $pin $value not confirmed");
-        }
-    },
+			logTestResult(FAIL, "Write pin $pin $expected not confirmed");
+		}
+	},
 
 );
 
