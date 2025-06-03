@@ -5,16 +5,24 @@ use warnings;
 use Data::Dumper;
 
 # logging functionsin test_runner.pl
-our $logger;			# logTestResult()
+our $logger;				# logTestResult()
 our $log_info;
 our $log_warn;
+our $internal_testcases;   	# imported from test_runner.pl
 
 use constant PASS => 1;
 use constant FAIL => 0;
 
 my %stored_presence_pins = ();
 
+sub count_internal_testcases 
+{
+    my ($desc, $count) = @_;
+    $count = 1 unless defined $count;
 
+    $$internal_testcases += $count;
+    $log_info->("Internal testcase(s) added: $desc (+$count), new total = $$internal_testcases\n");
+}
 
 sub val_i2c_addr 
 {
@@ -105,33 +113,41 @@ sub val_scan {
     }
 }
 
-sub presence {
+sub presence 
+{
 	shift;
     my ($response, @args) = @_;
     my $expected_text = $args[0] // '';
     $expected_text =~ s/^\s+|\s+$//g;
 
-    if ($expected_text ne '' && $response !~ /\Q$expected_text\E/) {
+    if ($expected_text ne '' && $response !~ /\Q$expected_text\E/) 
+	{
         $logger->(FAIL, "Expected text '$expected_text' not found in response");
         return;
-    } else {
+    } 
+	else 
+	{
         $logger->(PASS, "Found expected card presence text: '$expected_text'");
     }
 
     # Clear and parse PRSNTB pins from response
     %stored_presence_pins = ();
 
-    if ($response =~ /slot\s+1:\s+([0-9A-Fa-f])/) {
+    if ($response =~ /slot\s+1:\s+([0-9A-Fa-f])/) 
+	{
         my $hex = hex($1);
-        for my $i (0..3) {
+        for my $i (0..3) 
+		{
             $stored_presence_pins{"PRSNTB${i}_N"} = ($hex >> $i) & 1;
             $log_info->("Captured PRSNTB${i}_N = $stored_presence_pins{\"PRSNTB${i}_N\"} from slot 1\n");
         }
     }
 
-	if ($response =~ /slot\s+2:\s+([0-9A-Fa-f])/) {
+	if ($response =~ /slot\s+2:\s+([0-9A-Fa-f])/) 
+	{
 		my $hex = hex($1);
-		for my $i (0..3) {
+		for my $i (0..3) 
+		{
 			my $pin = "PRSNTB${i}_OCP2_N";
 			my $bit = ($hex >> $i) & 1;
 			$stored_presence_pins{$pin} = $bit;
@@ -139,7 +155,16 @@ sub presence {
 		}
 	}
 
-    if (!%stored_presence_pins) {
+	# update the testcase count - first check above is counted by
+	# the test runner; this additional step has to be counted now
+	count_internal_testcases("pin capture");
+	
+    if (%stored_presence_pins) 
+	{
+		$logger->(PASS, "PRSNTBn pins captured from cards output");
+	}
+	else
+	{
         $logger->(FAIL, "No PRSNTB pins captured from cards output");
     }
 }
@@ -160,42 +185,33 @@ my %pin_spec_map = (
 	'PRSNTB1_OCP2_N' => [ 'PRSNTB[1]_P#', 0, undef ],
 	'PRSNTB2_OCP2_N' => [ 'PRSNTB[2]_P#', 0, undef ],
 	'PRSNTB3_OCP2_N' => [ 'PRSNTB[3]_P#', 0, undef ],
-	'TEMP_WARN'      => [ 'TEMP_WARN_N',  1, 0 ],
-	'TEMP_CRIT'      => [ 'TEMP_CRIT_N',  1, 0 ],
-    'WAKE_N'         => [ 'WAKE_N',       0, 1 ],
-    'FAN_ON_AUX'     => [ 'FAN_ON_AUX',   0, 0 ],
+
+# issue #30 - these are not wired to any slot!
+	# 'TEMP_WARN'      => [ 'TEMP_WARN_N',  1, 0 ],
+	# 'TEMP_CRIT'      => [ 'TEMP_CRIT_N',  1, 0 ],
+    # 'WAKE_N'         => [ 'WAKE_N',       0, 1 ],
+    # 'FAN_ON_AUX'     => [ 'FAN_ON_AUX',   0, 0 ],
 );
 
-sub val_pins {
+sub val_pins 
+{
     shift;
     my ($response, @args) = @_;
 	my $slot = $args[0] // 1;  # default to slot 1
     my %scan = ();
 
-#	print "RESPONSE>> $response <<END\n";
     # Parse scan response
-    while ($response =~ /\b(?![0-9A-F]{8}\b)([A-Z0-9_\[\]#]+)\s+([01])/g) {
+    while ($response =~ /\b(?![0-9A-F]{8}\b)([A-Z0-9_\[\]#]+)\s+([01])/g) 
+	{
         my ($pin, $val) = ($1, $2);
         $scan{$pin} = $val;
-#        printf("Captured: $pin = $val\n");
     }
 
-    # printf("Parsed scan response pins: %s\n", join(", ", sort keys %scan));
-    # printf("Parsed scan keys:\n");
-    # foreach my $k (sort keys %scan) {
-    #     printf("  '$k'\n");
-    # }
-
-    # printf("Spec pins from pin_spec_map:\n");
-    # foreach my $fw_pin (sort keys %pin_spec_map) {
-    #     my ($spec_pin) = @{$pin_spec_map{$fw_pin}};
-    #     printf("  '$spec_pin'\n");
-    # }
-
-    my $total = 0;
     my $passed = 0;
+	my $pin_check_count = 0;
 
-    for my $fw_pin (sort keys %pin_spec_map) {
+    for my $fw_pin (sort keys %pin_spec_map) 
+	{
         my ($spec_pin, $invert, $expected_static) = @{$pin_spec_map{$fw_pin}};
         if (!exists $scan{$spec_pin}) 
 		{
@@ -216,14 +232,16 @@ sub val_pins {
                 ? $stored_presence_pins{$fw_pin}
                 : undef;
 
-        $total++;
+        $pin_check_count++;
 
-        if (!defined $expected) {
+        if (!defined $expected) 
+		{
             $logger->(FAIL, "$fw_pin has no expected value");
             next;
         }
 
 		my $invMsg = $invert ? "inverted)" : ")";
+		
         if ($logical_scan_val eq $expected) 
 		{
             $logger->(PASS, "$fw_pin = $logical_scan_val (from scan chain $spec_pin = $scan_val $invMsg");
@@ -235,7 +253,11 @@ sub val_pins {
         }
     }
 
-    printf("Validated %d of %d scan-linked pins.\n", $passed, $total);
+    $log_info->("Validated $passed of $pin_check_count scan-linked pins.\n");
+
+	# update internal testcases: -1 is because 1 of these is counted by the test runner
+	# we just need to update the other pin checks
+	count_internal_testcases("pin checks", $pin_check_count-1);
 }
 
 

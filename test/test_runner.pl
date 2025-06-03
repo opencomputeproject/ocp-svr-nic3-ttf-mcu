@@ -59,22 +59,35 @@ my $loop_elapsed;
 my $overall_start;
 my $loop_start;
 
-
 # ----- CONFIG -----
 my $port_name = "/dev/tty.usbmodem1443201";
 my $baud = 115200;
 my $response_timeout = 5;   # seconds
 my $boot_read_iterations = 15;
-my $internal_testcases = 0;
 
-# --- Helper: Timestamp ---
-sub timestamp {
+our $internal_testcases = 0;
+$TestValidations::internal_testcases = \$internal_testcases;  # <== pass as reference
+
+##
+# @brief Convert current timestamp in human form.
+#
+# @return String formatted
+#
+sub timestamp 
+{
     my @t = localtime();
     return sprintf("%04d-%02d-%02d %02d:%02d:%02d",
         $t[5]+1900, $t[4]+1, $t[3], $t[2], $t[1], $t[0]);
 }
 
-# --- Helper: Test result logger ---
+##
+# @name			logTestResult()
+# @brief 		Logs the result of a test case with timestamp and color-coded output.
+#
+# @param[in] 	result 	Boolean indicating pass (true) or fail (false).
+# @param[in] 	message Description of the test case result to display and log.
+# @return 		None.
+#
 sub logTestResult 
 {
     my ($result, $message) = @_;
@@ -93,7 +106,6 @@ sub logTestResult
         print $logfh "$ts [FAIL] $message\n";
         $failed++;
     }
-#    print "\n";
 }
 
 # --- Helper: Logger w/out timestamp or [TYPE] ---
@@ -125,6 +137,12 @@ sub log_warn
     logit("$ts \e[35m[WARN]\e[0m $msg"); 
 }
 
+##
+# @name			load_config()
+# @brief 		Loads configuration file 
+# @param[in]	config filename
+# @return 		None
+#
 sub load_config 
 {
     my ($filename) = @_;
@@ -142,12 +160,65 @@ sub load_config
 	log_info("Loaded board configuration from $filename\n");
 }
 
-# create refs to the logging functions for the validation subroutines
-our $logref = \&logTestResult;
-our $log_info = \&log_info;
-our $log_warn = \&log_warn;
+sub load_pin_defines 
+{
+    my $file = "$FindBin::Bin/../include/main.hpp"; 
+    open my $fh, '<', $file or die "Can't open pin defines file: $file\n";
 
-# --- Command dispatch table ---
+    my $in_block = 0;
+    while (<$fh>) 
+	{
+        chomp;
+        if (/\/\/\s*>>pin definition anchor begin<</) 
+		{
+            $in_block = 1;
+            next;
+        }
+        if (/\/\/\s*>>pin definition anchor end<</) 
+		{
+            $in_block = 0;
+            last;
+        }
+
+        next unless $in_block;
+
+		# parse the symbolic name - skip the ending port/pin comment
+        if ( /^\s*#define\s+(\w+)\s+(\d+)\b/ )
+		{
+            $pin_alias{$1} = $2;
+        }
+    }
+
+	my $symbols = scalar keys %pin_alias;
+	if ( $symbols lt $config{NUM_PINS} )
+	{
+		log_warn("Loaded $symbols pin defines, expected $config{NUM_PINS}\n");
+	}
+	else
+	{
+		log_info("Loaded $symbols pin defines OK\n");
+	}
+    close $fh;
+}
+
+##
+# @name			format_elapsed()
+# @brief 		Convert elapsed time in seconds to HH:MM:SS format.
+#
+# @param[in] 	seconds 	Elapsed time in seconds.
+# @return 		String formatted as HH:MM:SS.
+#
+sub format_elapsed {
+    my $seconds = shift;
+
+    my $hours   = int($seconds / 3600);
+    my $minutes = int(($seconds % 3600) / 60);
+    my $secs    = $seconds % 60;
+
+    return sprintf("%02d:%02d:%02d", $hours, $minutes, $secs);
+}
+
+# --- Command dispatch table (for 'built-in' commands) ---
 my %dispatch = (
 
     'match' => sub {
@@ -239,60 +310,14 @@ my %dispatch = (
 
 );
 
-sub load_pin_defines 
-{
-    my $file = "$FindBin::Bin/../include/main.hpp"; 
-    open my $fh, '<', $file or die "Can't open pin defines file: $file\n";
-
-    my $in_block = 0;
-    while (<$fh>) 
-	{
-        chomp;
-        if (/\/\/\s*>>pin definition anchor begin<</) 
-		{
-            $in_block = 1;
-            next;
-        }
-        if (/\/\/\s*>>pin definition anchor end<</) 
-		{
-            $in_block = 0;
-            last;
-        }
-
-        next unless $in_block;
-
-		# parse the symbolic name - skip the ending port/pin comment
-        if ( /^\s*#define\s+(\w+)\s+(\d+)\b/ )
-		{
-            $pin_alias{$1} = $2;
-        }
-    }
-
-	my $symbols = scalar keys %pin_alias;
-	if ( $symbols lt $config{NUM_PINS} )
-	{
-		log_warn("Loaded $symbols pin defines, expected $config{NUM_PINS}\n");
-	}
-	else
-	{
-		log_info("Loaded $symbols pin defines OK\n");
-	}
-    close $fh;
-}
-
-sub format_elapsed {
-    my $seconds = shift;
-
-    my $hours   = int($seconds / 3600);
-    my $minutes = int(($seconds % 3600) / 60);
-    my $secs    = $seconds % 60;
-
-    return sprintf("%02d:%02d:%02d", $hours, $minutes, $secs);
-}
-
 #########################################
 # Test runner script starts here
 #########################################
+
+# create refs to the logging functions for the validation subroutines
+our $logref = \&logTestResult;
+our $log_info = \&log_info;
+our $log_warn = \&log_warn;
 
 $ts = timestamp();
 $overall_start = time();
@@ -385,7 +410,7 @@ else
 {
 	logTestResult(PASS, "Boot output captured");
 	$internal_testcases++;
-	log_info("Internal testcase added for boot output capture, new total is $internal_testcases\n");
+	log_info("Internal testcase added: boot output capture, new total is $internal_testcases\n");
 }
 
 logit("Boot output:\n$boot_log\n");
@@ -400,7 +425,7 @@ else
 {
 	logTestResult(PASS, "Boot banner found. Board startup successful.");
 	$internal_testcases++;
-	log_info("Internal testcase added for boot banner presence, new total is $internal_testcases\n");
+	log_info("Internal testcase added: boot banner presence, new total is $internal_testcases\n");
 }
 
 if ($boot_log =~ /V([\d\.]+)/) 
@@ -410,7 +435,7 @@ if ($boot_log =~ /V([\d\.]+)/)
 	{
 		logTestResult(PASS, "Firmware version '$fw 'OK\n");
 		$internal_testcases++;
-		log_info("Internal testcase added for firmware version, new total is $internal_testcases\n");
+		log_info("Internal testcase added: firmware version, new total is $internal_testcases\n");
 	} 
 	else 
 	{
@@ -442,7 +467,7 @@ if ( $boot_log =~ /Board Rev (X\d+)/ )
 		}
 
 		$internal_testcases++;
-		log_info("Internal testcase added for board revision, new total is $internal_testcases\n");
+		log_info("Internal testcase added: board revision, new total is $internal_testcases\n");
 	}
 	else
 	{
@@ -454,10 +479,10 @@ if ( $boot_log =~ /Board Rev (X\d+)/ )
 # TODO align with firmware boot error messages
 if ( $boot_log =~ /(ERROR|FAIL)/i ) 
 {
-    log_warm("Boot output contains potential error(s)! Check boot output carefully.\n");
+    log_warn("Boot output contains potential error(s)! Check boot output carefully.\n");
 }
 
-log_info("$internal_testcases internal testcases added to test load\n");
+log_info("$internal_testcases internal testcases added to test load during test init\n");
 log_info("Input file:\t$test_file\n");
 log_info("Testcases:\t$testcase_count\n");
 log_info("Iterations:\t$loops_to_run\n") if ( $loops_to_run > 1 );
@@ -547,7 +572,6 @@ while ( $loop_counter-- )
 				exit 1;
 			};
 
-#			$port->write("$cmd\r\n");
 			usleep(100_000);
 			$line_no = sprintf("%3d", $line);
 			logit("$ts \e[33m[SENT]\e[0m '$cmd'\n");		# FIXME?
@@ -557,7 +581,6 @@ while ( $loop_counter-- )
 
 			while (time() - $start_time < $response_timeout) 
 			{
-#				my ($count, $chunk) = $port->read(512);
 				my ($count, $chunk);
 
 				eval {
@@ -650,21 +673,23 @@ while ( $loop_counter-- )
 	}
 }
 
+$port->close;
+my $expected_total = $internal_testcases + ($loops_to_run * $testcase_count);
 $total_elapsed = time() - $overall_start;
 my $format = format_elapsed($total_elapsed);
-log_info("Overall elapsed time: $format\n");
 
-$port->close;
-
-logit("\n=== TEST SUMMARY ===\n");
-logit("Iterations:  \t$loops_to_run\n") if $loops_to_run > 1;
-logit("Testcases:   \t$testcase_count from $test_file\n");
-logit("Tests run:   \t$total (includes $internal_testcases internal testcases)\n");
-logit("Passed:      \t$passed\n");
-logit("Failed:      \t$failed\n");
+logit("\n======= TEST SUMMARY =======\n");
+logit("Elapsed time:       \t$format\n");
+logit("Iterations:         \t$loops_to_run\n") if $loops_to_run > 1;
+logit("Testcases:          \t$testcase_count from $test_file\n");
+logit("Internal testcases: \t$internal_testcases\n");
+logit("TOTAL TESTS:        \t$expected_total\n\n");
+logit("Tests run:          \t$total\n");
+logit("Passed:             \t$passed\n");
+logit("Failed:             \t$failed\n");
 
 # sanity check for skipped tests or premature function exits
-my $expected_total = $internal_testcases + ($loops_to_run * $testcase_count);
+
 if ( $total != $expected_total )
 {
 	print "\n";

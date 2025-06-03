@@ -10,3 +10,15 @@ power up card		| match				| Power up sequence complete
 cards 				| presence()		| Cards present in slots 1 and 2
 test_info			| Check scan chain  | Verify scan data pins match h/w pins for slot
 scan				| val_pins()		| 2
+
+slot 1				| match				| Slot changed to 1
+power status		| match				| card in slot 1 is powered up
+scan				| val_scan()		| Verify scan chain register
++					| val_pins()		| 1
+
+slot 2				| match				| Slot changed to 2
+power status		| match				| card in slot 2 is powered up
+scan				| val_scan()		| Verify scan chain register
++					| val_pins()		| 2
+
+

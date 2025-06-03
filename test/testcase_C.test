@@ -1,6 +1,6 @@
 ###################################################
-# dual_boards.test script TEST CASE C 2 cards
-# functionality
+# dual_boards.test script TEST CASE C 
+# 2 card functionality of both slots
 ###################################################
 
 test_info			| Use Case C		| 2 SFF boards inserted
@@ -33,7 +33,9 @@ sleep 				| sleep 			| 1 | wait for power to come up
 read MAIN_PWR_EN	| read_pin 			| 1 | Output
 read AUX_PWR_EN 	| read_pin 			| 1 | Output
 eeprom show 		| match 			| EEPROM found at SMB address 0x50 in slot 1
-scan				| val_pins()		| Validate scan chain signals against h/w pins
+
+# Validate scan chain signals against h/w pins
+scan				| val_pins()		| 1
 
 test_info			| switch to slot 2	| Verify switch and check I2C
 slot 2 				| match 			| Slot changed to 2
