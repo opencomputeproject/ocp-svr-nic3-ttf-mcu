@@ -23,6 +23,7 @@
 
 use strict;
 use warnings;
+no warnings 'once';
 use Device::SerialPort;
 use Time::HiRes qw(usleep);
 use Data::Dumper;
@@ -503,29 +504,39 @@ while ( $loop_counter-- )
 	# --- Run each test case ---
 	foreach my $test (@test_cases) 
 	{
+		$ts = timestamp();
+
 		$cmd = $test->{cmd};
 		my $type = $test->{type};
 		my @args = @{ $test->{args} };
 		my $line = $test->{line};
 		$line_no = sprintf("%3d", $line);
 
-		if ( $cmd eq 'test_info' )
+		# Normalize built-in types if written as function-style (e.g., match() → match)
+		my %builtin_validators = map { $_ => 1 } qw(match capture read_pin write_pin sleep);
+		if ($type =~ /^(\w+)\(\)$/ && $builtin_validators{$1}) {
+			$type = $1;
+		}
+
+		# split command if it has more than one token for local functions
+		my ($base_cmd, $cmd_arg) = split(/\s+/, $cmd, 2);
+
+		if ( $base_cmd eq 'test_info' )
 		{
-			# format is test_info | title | description to identify a test case
+			# format is test_info | description to identify a test case
 			print "$ts \e[36m[TEST] $type :: @args\e[0m\n";
 			print $logfh "$ts [TEST] $type :: @args\n";
 			next;
 		}
 
+		# log the actual line from the .test file
 		logit("$ts \e[90m[LINE]\e[0m $line: $cmd :: $type :: @args\n");
 
-		$ts = timestamp();
-
-		# sleep is a local command neither dispatched nor subroutine based
-		if ($cmd eq 'sleep') 
+		# sleep is a local command neither dispatched nor subroutine-based		
+		if ($base_cmd eq 'sleep') 
 		{
-			my $duration_sec = $args[0] || 1;
-			my $comment = $args[1] || 'no comment provided for this sleep delay';
+			my $duration_sec = $cmd_arg;
+			my $comment = join(' ', @args[1..$#args]) || 'delay $duration_sec seconds';
 
 			$ts = timestamp();
 			log_info("Sleeping for $duration_sec sec :: $comment\n\n");

@@ -1,24 +1,28 @@
-power up card 		| match 			| Power up sequence complete
+power up card 		| match() 			| Power up sequence complete
 +					| val_scan()		| Validate scan chain register is not all 1's
+
+test_info			| Capture PRSNTBn pin states for both slots (used later)
 cards 				| presence()		| Cards present in slots 1 and 2
-test_info			| Check scan chain  | Verify scan data pins match h/w pins for slot
+
+test_info			| Verify scan data pins match h/w pins for slot 1
 scan				| val_pins()		| 1
 
-slot 2				| match				| Slot changed to 2
-power up card		| match				| Power up sequence complete
+slot 2				| match()			| Slot changed to 2
+power up card		| match()			| Power up sequence complete
 +					| val_scan()		| Validate scan chain register is not all 1's
 cards 				| presence()		| Cards present in slots 1 and 2
-test_info			| Check scan chain  | Verify scan data pins match h/w pins for slot
+
+test_info			| Verify scan data pins match h/w pins for slot 2
 scan				| val_pins()		| 2
 
-slot 1				| match				| Slot changed to 1
-power status		| match				| card in slot 1 is powered up
+slot 1				| match()			| Slot changed to 1
+power status		| match()			| card in slot 1 is powered up
 scan				| val_scan()		| Verify scan chain register
 +					| val_pins()		| 1
 
-slot 2				| match				| Slot changed to 2
-power status		| match				| card in slot 2 is powered up
+slot 2				| match()			| Slot changed to 2
+power status		| match()			| card in slot 2 is powered up
 scan				| val_scan()		| Verify scan chain register
 +					| val_pins()		| 2
 
-
+test_info			| *** END ***

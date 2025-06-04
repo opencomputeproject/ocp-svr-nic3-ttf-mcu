@@ -3,70 +3,67 @@
 # 2 card functionality of both slots
 ###################################################
 
-test_info			| Use Case C		| 2 SFF boards inserted
+test_info			| Use Case C
+test_info			| 2 SFF boards inserted
 
-# Validate PRSNT pins to insure 2 boards are present
-test_info			| Chk PRSNT pins	| Verify 2 cards are inserted
+test_info			| Validate PRSNT pins to insure 2 boards are present
 cards 				| presence()		| Cards present in slots 1 and 2
 
-# note: presence() captures the PRSNTBn for both slots
+# note: presence() captures the PRSNTBn for both slots and stores them internally
 
-# Verify board booted with card 1 selected
-test_info			| Chk slot #		| Verify board booted to slot 1
-slot 				| match 			| Current slot selected is 1
+test_info			| Verify board booted with card 1 selected
+slot 				| match() 			| Current slot selected is 1
 
-# Verify card in slot 1 is powered down at boot
 # NOTE: power status only works on the currently selected card, so no
 # way to check slot 2 power status right now (checked later)
-test_info			| Card 1 power?		| Card 1 should be off
-power status 		| match 			| slot 1 is powered down
 
-# Verify EEPROM for slot 1 is found (and capture data)
-test_info			| slot 1 EEPROM		| Verify FRU is present w/power off
-eeprom show 		| match 			| EEPROM found at SMB address 0x50 in slot 1
+test_info			| Verify card in slot 1 is powered down at boot
+power status 		| match() 			| slot 1 is powered down
 
-# Power up card 1 and verify MAIN and AUX are active
-test_info			| Power up card		| Check seq and output pins, scan chain
-power up card 		| match 			| Power up sequence complete
+test_info			| Verify EEPROM for slot 1 is found with power off
+eeprom show 		| match() 			| EEPROM found at SMB address 0x50 in slot 1
+
+test_info			| Power up card 1 and verify MAIN and AUX are active
+power up card 		| match() 			| Power up sequence complete
 +					| val_scan()		| validate scan chain register
-sleep 				| sleep 			| 1 | wait for power to come up
-read MAIN_PWR_EN	| read_pin 			| 1 | Output
-read AUX_PWR_EN 	| read_pin 			| 1 | Output
-eeprom show 		| match 			| EEPROM found at SMB address 0x50 in slot 1
+sleep 1				| Wait for power to come up
+read MAIN_PWR_EN	| read_pin()		| 1 | Output
+read AUX_PWR_EN 	| read_pin()		| 1 | Output
+eeprom show 		| match() 			| EEPROM found at SMB address 0x50 in slot 1
 
-# Validate scan chain signals against h/w pins
+# Validate scan chain signals against h/w pins captured in presence() earlier
 scan				| val_pins()		| 1
 
-test_info			| switch to slot 2	| Verify switch and check I2C
-slot 2 				| match 			| Slot changed to 2
+test_info			| Verify switch to slot 2 and check I2C
+slot 2 				| match() 			| Slot changed to 2
 + 					| val_i2c_addr() 	| 82
 + 					| val_i2c_addr() 	| 112
 + 					| val_i2c_cnt() 	| 2
 
-test_info			| slot 2 EEPROM		| Verify FRU found
-eeprom show 		| match 			| EEPROM found at SMB address 0x52 in slot 2
+test_info			| Verify FRU found in slot 2
+eeprom show 		| match() 			| EEPROM found at SMB address 0x52 in slot 2
 
-test_info			| Card 2			| Verify card is powered down
-power status 		| match 			| slot 2 is powered down
+test_info			| Verify card in slot 2 is powered down
+power status 		| match() 			| slot 2 is powered down
 
-power up card 		| match 			| Power up sequence complete
+power up card 		| match() 			| Power up sequence complete
 +					| val_scan()		| validate scan chain register
-sleep 				| sleep 			| 1 | wait for card to power up
-power status 		| match 			| slot 2 is powered up
-read MAIN_EN_OCP2 	| read_pin 			| 1 | Output
-read AUX_EN_OCP2 	| read_pin 			| 1 | Output
-eeprom show 		| match 			| EEPROM found at SMB address 0x52 in slot 2
+sleep 1				| wait for card to power up
+power status 		| match() 			| slot 2 is powered up
+read MAIN_EN_OCP2 	| read_pin()		| 1 | Output
+read AUX_EN_OCP2 	| read_pin()		| 1 | Output
+eeprom show 		| match() 			| EEPROM found at SMB address 0x52 in slot 2
 
-test_info			| power off slot 1	| power off card 1
-power down card		| match				| Power down sequence complete
-power status 		| match 			| slot 2 is powered down
+test_info			| power off card 1
+power down card		| match()			| Power down sequence complete
+power status 		| match() 			| slot 2 is powered down
 
-test_info			| verify no scan	| scan command should be rejected
-scan				| match				| card not present/powered 
+test_info			| scan command should be rejected
+scan				| match()			| card not present/powered 
 
-test_info			| power off slot 2  | power off for next testcase
-slot 1				| match 			| Slot changed to 1
-power down card		| match				| Power down sequence complete
-power status 		| match 			| slot 1 is powered down
+test_info			| power off slot 2 for next testcase
+slot 1				| match() 			| Slot changed to 1
+power down card		| match()			| Power down sequence complete
+power status 		| match() 			| slot 1 is powered down
 
-test_info			| *** END ***		| Last test in this testcase
+test_info			| *** END ***

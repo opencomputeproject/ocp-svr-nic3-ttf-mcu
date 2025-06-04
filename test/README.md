@@ -42,7 +42,22 @@ Before test execution begins, the runner automatically performs:
 
 Each of these generates an **internal test case**, reported in the final summary.
 
+## ✅ Supported Commands 
+
+| Command  | CLI  | Test Runner | Validation Type(s)         |
+| -------- | -------------- | ----------- | -------------------------- |
+| `cards`  | ✅              | ✅           | `match`, `presence()`      |
+| `eeprom` | ✅              | ✅           | `match`                    |
+| `slot`   | ✅              | ✅           | `match`                    |
+| `scan`   | ✅              | ✅           | `val_scan()`, `val_pins()` |
+| `read`   | ✅              | ✅           | `read_pin`                 |
+| `write`  | ✅              | ✅           | `write_pin`                |
+| `sleep`  | ❌              | ✅           | `sleep` (no-op)            |
+
+
 ## Command Syntax Legend
+
+This syntax is used in the command descriptions below.
 
 - `[]` = optional
 - `<>` = value placeholder (user supplies actual number or string)
@@ -51,11 +66,8 @@ Each of these generates an **internal test case**, reported in the final summary
 
 ---
 
+# TODO list - commands/arguments yet to be documented
 
-## ✅ Supported Commands (in `.test` files)
-
-| Command         | Type | Argument(s) or comment |
-|----------------|-------------|--------------------------|
 
 - `+					| val_scan()		| validate scan chain register`
 - `+ 					| val_i2c_addr() 	| 112`
@@ -63,8 +75,6 @@ Each of these generates an **internal test case**, reported in the final summary
 - `+ 					| val_i2c_addr() 	| 82`
 - `+ 					| val_i2c_cnt() 	| 2`
 
-- `eeprom show 			| match 			| EEPROM found at SMB address 0x50 in slot 1`
-- `eeprom show 			| match 			| EEPROM found at SMB address 0x52 in slot 2`
 - `power down card		| match				| Power down sequence complete`
 - `power down card		| match				| Power is already down on NIC card`
 - `power status 		| match 			| card in slot 2 is powered down`
@@ -76,36 +86,100 @@ Each of these generates an **internal test case**, reported in the final summary
 - `power up card 		| match 			| Cannot power up slot 2 card unless slot 1 card AUX is on`
 - `power up card 		| match 			| Power up sequence complete`
 
-- `scan					| match				| card not present/powered`
-- `scan					| val_pins()		| 1`
-- `sleep 				| sleep 			| 1 | wait for card to power up`
-- `sleep 				| sleep 			| 1 | wait for power to come up`
-- `sleep 				| sleep 			| 1 | wait for power to go off`
 
 ### 🧭 `cards`
 
 #### 📌 Description
-Show which slots are occupied by a NIC card. 
+Show which slots are occupied by a NIC card, if any.
 
-#### 🛠️ Command Behavior 
+#### 🛠️ CLI Usage 
 - **Syntax:** `cards`
 - **Responses:**
   - One card in slot N only → `Card present in slot N`
-  - Two cards <N> → `Cards present in slots 1 and 2`
+  - Two cards inserted → `Cards present in slots 1 and 2`
   - No cards → `No cards present`
 
 #### 🧪 Test Runner Usage
-Each `cards` line in a .test file sends the command in the left column to the CLI. It then validates the board response based on
-the validation type in the middle column.  The `match` validation type requires a string in the right column to match in the response. The `presence()` type of validation
-captures the state of PRSNTBn for any occupied slots for processing in a later command. It also validates just like the `match` type.
+Each `cards` line in a .test file sends the command in the left column to the CLI. It then 
+validates the board response based on the validation type in the middle column.  The `match` 
+validation type is required and expects a string in the right column to match in the response. 
 
 🚧 TODO finish explaining how to use this captured data.
 
 #### ✅ Test Runner Example (2 cards inserted)
+The first line below verifies that a card is present in slot 1.  The second line verifies that cards are inserted in slots 1 and 2, but
+also captures the state of the PRSNTBn input pins for both cards for use in validating scan chain signals.
 
 ```
-cards 				| match 			| Cards present in slots 1 and 2
+cards               | match             | Card present in slot 1
 cards 				| presence()		| Cards present in slots 1 and 2
+```
+
+---
+
+### 🧭 `eeprom`
+
+#### 📌 Description
+Show FRU EEPROM contents for the currently selected slot
+- No argument: displays help  
+- `show` or `dump <start_address> <byte_count>`: hex dump of FRU EEPROM contents starting at `<start_address>` for `<byte_count>` bytes.
+
+#### 🛠️ Command Behavior 
+- **Syntax:** `eeprom [<show | dump <start_address> <byte_count>]`
+- **Responses:**
+  - No argument → Displays help information for command.
+  - Argument `<show>` → `Slot changed to N`
+  - Arguments `dump <start_address> <byte_count>` 
+
+#### 🧪 Test Runner Usage
+Each `eeprom` line in a .test file sends the command and required argument in the left column to the CLI. It then validates the board response based on
+the validation type in the middle column.  The `match` validation type requires a string in the right column to match in the response.  This is the
+only validation available for the `slot` command.
+
+#### ✅ Test Runner Examples
+
+By definition in the NIC 3.0 spec, FRU EEPROMs are addressed based on slot number.  For 2 slots, the addresses are:
+- Slot 1 0x50
+- Slot 2 0x52
+
+The `eeprom` command may be used in a test runner file to verify that the FRU EEPROM is present.  At this time, no parsing is done with the
+command response in terms of contents of the EEPROM.
+
+```
+eeprom show             | match                         | EEPROM found at SMB address 0x50 in slot 1
+eeprom show             | match                         | EEPROM found at SMB address 0x52 in slot 2
+```
+
+### EEPROM Show Example
+```
+dsff[1]> eeprom show 
+FRU EEPROM found at SMB address 0x50 in slot 1
+--- COMMON HEADER DATA
+Format version:  1
+Int Use Area:    0
+Chassis Area:    0
+Board Area:      8
+Product Area:    80 (not supported)
+MRecord Area:    232 (not supported)
+--- BOARD AREA DATA
+Language Code:   00
+Mfg Date/Time:   Fri Mar 22 18:33:00 2019
+Bd Area Length:  72
+Manufacturer:    GH/O
+Product Name:    BRCM 4P 1G BT 5720 OCP NIC      
+Serial Number:   CN7361493D009V
+Part Number:     0G9XC9X01
+FRU File ID:     07
+```
+
+### EEPROM Dump Example
+
+This example does a hex dump of FRU EEPROM contents starting at 0 for 32 bytes.
+
+```
+dsff[1]> eeprom dump 0 32 
+83 64 c9 b2 e0 42 52 43 4d 20 34 50 20 31 47 20  | .d...BRCM 4P 1G  |
+42 54 20 35 37 32 30 20 4f 43 50 20 4e 49 43 20  | BT 5720 OCP NIC  |
 ```
 
 ---
@@ -138,13 +212,150 @@ read AUX_PWR_EN 		| read_pin 			| 1 | Output
 Each `read` line in a .test file sends the read command and pin name in the left column to the CLI. It then validates the board response based on
 the validation type in the middle column.  The `read_pin` validation type requires the expected state (0 or 1) and the expected pin direction
 (Input or Output, case sensitive) in the right column to match in the response.  This is the
-only validation available for the `read` command.
+required validation type for the `read` command.
 
 #### ⚙️ Notes
 - At the CLI, the user must use the Arduino pin number.
 - In the test runner, symbolic names are required instead of pin numbers for clarity.
 - Use the `pins` command for a list of pin numbers and names.
 - The slot number displayed is for convenience and does not necessarily associate the pin with a slot.
+
+---
+
+### 🧭 `scan`
+
+#### 📌 Description
+Perform scan chain data acquisition on the NIC card in the currently selected slot.
+
+#### 🧑‍💻 CLI Usage
+- **Syntax:** `scan [col]`
+- **[col]:** Formatting option, if present, scan chain data will be in single-column format. Otherwise in 2 columns.
+- **Responses:**
+  - One card in slot N not powered up → `NIC card not present/powered in slot N; cannot query scan chain`
+  - No cards present → `NIC card not present/powered in slot N; cannot query scan chain`
+  - Card in current slot N → scan chain data (see examples below)
+
+#### 🧪 Test Runner Usage
+- **Syntax:** `scan | match | <expected response sub-string>`
+- **Behavior:** Sends command, validates substring
+
+#### ✅ Test Runner Example
+
+```
+power up card 		| match 			| Power up sequence complete
++					| val_scan()		| Validate scan chain register is not all 1's
+cards 				| presence()		| Cards present in slots 1 and 2
+
+test_info			| Check scan chain  | Verify scan data pins match h/w pins for slot
+scan				| val_pins()		| 1
+
+slot 2				| match				| Slot changed to 2
+power up card		| match				| Power up sequence complete
++					| val_scan()		| Validate scan chain register is not all 1's
+cards 				| presence()		| Cards present in slots 1 and 2
+
+test_info			| Check scan chain  | Verify scan data pins match h/w pins for slot
+scan				| val_pins()		| 2
+
+slot 1				| match				| Slot changed to 1
+power status		| match				| card in slot 1 is powered up
+scan				| val_scan()		| Verify scan chain register
++					| val_pins()		| 1
+
+slot 2				| match				| Slot changed to 2
+power status		| match				| card in slot 2 is powered up
+scan				| val_scan()		| Verify scan chain register
++					| val_pins()		| 2
+```
+
+Each `scan` line in a .test file sends the scan command and pin name in the left column to the CLI. It then validates the board response based on
+the validation type in the middle column.  The `read_pin` validation type requires the expected state (0 or 1) and the expected pin direction
+(Input or Output, case sensitive) in the right column to match in the response.  This is the
+
+The `val_scan()` and `val_pins()` validations are specific to scan chain responses. Scan chain responses are generated by the board CLI for
+`power up card` and `scan` commands.
+
+
+#### Scan Chain Data Examples
+```
+dsff[1]> scan 
+scan chain shift register 0: 73FFFFFF
+0.0 PRSNTB[0]_P#     1    0.1 PRSNTB[1]_P#     1    
+0.2 PRSNTB[2]_P#     0    0.3 PRSNTB[3]_P#     0    
+0.4 WAKE_N           1    0.5 TEMP_WARN_N      1    
+0.6 TEMP_CRIT_N      1    0.7 FAN_ON_AUX       0    
+1.0 LINK_SPDA_PO#    1    1.1 LINK_SPDB_PO#    1    
+1.2 ACT_PO#          1    1.3 LINK_SPDA_P1#    1    
+1.4 LINK_SPDB_P1#    1    1.5 ACT_P1#          1    
+1.6 LINK_SPDA_P2#    1    1.7 LINK_SPDB_P2#    1    
+2.0 ACT_P2#          1    2.1 LINK_SPDA_P3#    1    
+2.2 LINK_SPDB_P3#    1    2.3 ACT_P3#          1    
+2.4 LINK_SPDA_P4#    1    2.5 LINK_SPDB_P4#    1    
+2.6 ACT_P4#          1    2.7 LINK_SPDA_P5#    1    
+3.0 LINK_SPDB_P5#    1    3.1 ACT_P5#          1    
+3.2 LINK_SPDA_P6#    1    3.3 LINK_SPDB_P6#    1    
+3.4 ACT_P6#          1    3.5 LINK_SPDA_P7#    1    
+3.6 LINK_SPDB_P7#    1    3.7 ACT_P7#          1  
+```
+
+```
+dsff[1]> scan col 
+scan chain shift register 0: 73FFFFFF
+0.0 PRSNTB[0]_P#     1    
+0.1 PRSNTB[1]_P#     1    
+0.2 PRSNTB[2]_P#     0    
+0.3 PRSNTB[3]_P#     0    
+0.4 WAKE_N           1    
+0.5 TEMP_WARN_N      1    
+0.6 TEMP_CRIT_N      1    
+0.7 FAN_ON_AUX       0    
+1.0 LINK_SPDA_PO#    1    
+1.1 LINK_SPDB_PO#    1    
+1.2 ACT_PO#          1    
+1.3 LINK_SPDA_P1#    1    
+1.4 LINK_SPDB_P1#    1    
+1.5 ACT_P1#          1    
+1.6 LINK_SPDA_P2#    1    
+1.7 LINK_SPDB_P2#    1    
+2.0 ACT_P2#          1    
+2.1 LINK_SPDA_P3#    1    
+2.2 LINK_SPDB_P3#    1    
+2.3 ACT_P3#          1    
+2.4 LINK_SPDA_P4#    1    
+2.5 LINK_SPDB_P4#    1    
+2.6 ACT_P4#          1    
+2.7 LINK_SPDA_P5#    1    
+3.0 LINK_SPDB_P5#    1    
+3.1 ACT_P5#          1    
+3.2 LINK_SPDA_P6#    1    
+3.3 LINK_SPDB_P6#    1    
+3.4 ACT_P6#          1    
+3.5 LINK_SPDA_P7#    1    
+3.6 LINK_SPDB_P7#    1    
+3.7 ACT_P7#          1 
+```
+
+#### ⚙️ Notes
+- Requires NIC card to be powered up. 
+- When powering up a NIC card, the scan chain is automatically performed.
+
+
+--- 
+
+### 🧭 `sleep`
+
+#### 📌 Description
+Delay for specified number of seconds.   Not available in the CLI.  Useful to delay while waiting for an event such as card power up or down.
+
+
+#### 🧪 Test Runner Usage
+Each `sleep <number_of_seconds>` line in a .test file invokes a delay for `<number_of_seconds>`. The `sleep` validation type is required but is a placeholder and does no validation.
+
+#### ✅ Test Runner Example
+
+```
+sleep 5 			| sleep 			| <comment - why delay for 5 seconds>
+```
 
 ---
 
@@ -204,7 +415,7 @@ write AUX_EN_OCP2 1		| write_pin 			| 1
 
 Each `write` line in a .test file sends the write command, pin name and new pin value in the left column to the CLI. It then validates the board response based on
 the validation type in the middle column.  The `write_pin` validation type requires the expected state (0 or 1) in the right column to match in the response.  This is the
-only validation available for the `write` command.
+required validation type for the `write` command.
 
 Tip: Add the `read` command immediately after a `write` command to verify that the write worked.  Output pin states can be read.
 

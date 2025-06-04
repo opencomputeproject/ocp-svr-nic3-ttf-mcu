@@ -3,46 +3,47 @@
 # functionality
 ###################################################
 
-test_info			| Use Case B		| 1 SFF board inserted only
+test_info			| Use Case B
+test_info			| 1 SFF board inserted only
 
 # Validate PRSNT pins to insure only 1 board is present
-test_info			| Chk PRSNT pins	| Verify 1 card is inserted
-cards 				| match 			| Card present in slot 1
+test_info			| Verify 1 card is inserted
+cards 				| match() 			| Card present in slot 1
 
 # Verify board booted with card 1 selected
-test_info			| Chk slot #		| Verify board booted to slot 1
-slot 				| match 			| Current slot selected is 1
+test_info			| Verify board booted to slot 1
+slot 				| match() 			| Current slot selected is 1
 
 # Verify card in slot 1 is powered down at boot
 # NOTE: power status only works on the currently selected card, so no
 # way to check slot 2 power status right now (checked later)
-test_info			| Card 1 power		| Card 1 should be off
-power status 		| match 			| slot 1 is powered down
+test_info			| Card 1 should be off
+power status 		| match() 			| slot 1 is powered down
 
 # Verify EEPROM for slot 1 is found (and capture data)
-test_info			| slot 1 EEPROM		| Verify FRU is present w/power off
-eeprom show 		| match 			| EEPROM found at SMB address 0x50 in slot 1
+test_info			| Verify FRU is present w/power off
+eeprom show 		| match() 			| EEPROM found at SMB address 0x50 in slot 1
 
 # Power up card 1 and verify MAIN and AUX are active
-test_info			| Power up card		| Check seq and output pins, scan chain
-power up card 		| match 			| Power up sequence complete
+test_info			| Check seq and output pins, scan chain
+power up card 		| match() 			| Power up sequence complete
 +					| val_scan()		| validate scan chain register
-sleep 				| sleep 			| 1 | wait for power to come up
-read MAIN_PWR_EN	| read_pin 			| 1 | Output
-read AUX_PWR_EN 	| read_pin 			| 1 | Output
+sleep 1				| wait for power to come up
+read MAIN_PWR_EN	| read_pin()		| 1 | Output
+read AUX_PWR_EN 	| read_pin()		| 1 | Output
 
 # verify FRU EEPROM is available with power on
-test_info			| EEPROM status		| With power on verify FRU EEPROM
-eeprom show 		| match 			| EEPROM found at SMB address 0x50 in slot 1
+test_info			| With power on verify FRU EEPROM
+eeprom show 		| match() 			| EEPROM found at SMB address 0x50 in slot 1
 
 # Power off card
-test_info			| Power off			| Verify power status and signals
-power down card		| match				| Power down sequence complete
-sleep 				| sleep 			| 1 | wait for power to go off
-read MAIN_PWR_EN	| read_pin 			| 0 | Output
-read AUX_PWR_EN 	| read_pin 			| 0 | Output
-power status 		| match 			| slot 1 is powered down
-test_info			| Sanity check		| power status checks this but do it manually
-read NIC_PWR_GOOD_OCP1 | read_pin		| 0 | Input
+test_info			| Verify power status and signals
+power down card		| match()			| Power down sequence complete
+sleep 1				| wait for power to go off
+read MAIN_PWR_EN	| read_pin()		| 0 | Output
+read AUX_PWR_EN 	| read_pin()		| 0 | Output
+power status 		| match() 			| slot 1 is powered down
+test_info			| power status checks this but do it manually
+read NIC_PWR_GOOD_OCP1 | read_pin()		| 0 | Input
 
-test_info			| end testcases		| Last test in this testcase
+test_info			| *** END ***
