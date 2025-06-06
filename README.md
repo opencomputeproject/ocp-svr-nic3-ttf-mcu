@@ -6,29 +6,40 @@ Initial Firmware Release: v1.1.0 TBD
 
 Test releases v1.0.x are not documented here. See Issues.
 
+> ⚠️ **Note:** The [Test Runner Documentation](test/README.md) is more actively maintained and may contain newer information than this main README. Please refer to it for up-to-date details on command behavior, validation logic, and usage examples.
+
+
+[![PlatformIO](https://img.shields.io/badge/platformio-tested-blue)](https://platformio.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
 - [OCP NIC 3.0 DSFF Thermal Test Fixture (TTF)](#ocp-nic-30-dsff-thermal-test-fixture-ttf)
-  - [Overview](#overview)
-  - [Operating Instructions](#operating-instructions)
-  - [board's firmware.  See \[defaults\] listed above.](#boards-firmware--see-defaults-listed-above)
-    - [Tips](#tips)
-  - [Getting Started](#getting-started)
-  - [Usage](#usage)
-  - [Development Environment Setup](#development-environment-setup)
-  - [Wiring Instructions](#wiring-instructions)
-    - [LED Behavior](#led-behavior)
-  - [Build/Debug Instructions](#builddebug-instructions)
-    - [Expected build warnings](#expected-build-warnings)
-  - [Firmware Upload](#firmware-upload)
-  - [Binary Executable Instructions](#binary-executable-instructions)
-  - [Building Release Firmware](#building-release-firmware)
-  - [Microchip Studio](#microchip-studio)
-  - [Studio, unplug the Atmel-ICE, wait a few seconds, plug the Atmel-ICE back in, then restart Studio.](#studio-unplug-the-atmel-ice-wait-a-few-seconds-plug-the-atmel-ice-back-in-then-restart-studio)
-  - [Terminal Instructions](#terminal-instructions)
-    - [Windows](#windows)
-      - [VERY IMPORTANT NOTES About TeraTerm or Putty on Windows](#very-important-notes-about-teraterm-or-putty-on-windows)
-    - [Mac](#mac)
-    - [Linux (eg Ubuntu)](#linux-eg-ubuntu)
-  - [Issues](#issues)
+	- [📄 Test Runner](#-test-runner)
+	- [Overview](#overview)
+	- [Operating Instructions](#operating-instructions)
+	- [board's firmware.  See \[defaults\] listed above.](#boards-firmware--see-defaults-listed-above)
+		- [Tips](#tips)
+	- [Getting Started](#getting-started)
+	- [Usage](#usage)
+	- [Development Environment Setup](#development-environment-setup)
+	- [Wiring Instructions](#wiring-instructions)
+		- [LED Behavior](#led-behavior)
+	- [🧰 Build and Debug Instructions](#-build-and-debug-instructions)
+		- [🔧 Debugging](#-debugging)
+		- [⚠️ Expected Build Warnings](#️-expected-build-warnings)
+	- [Firmware Upload](#firmware-upload)
+	- [Binary Executable Instructions](#binary-executable-instructions)
+	- [Building Release Firmware](#building-release-firmware)
+	- [Microchip Studio](#microchip-studio)
+	- [Studio, unplug the Atmel-ICE, wait a few seconds, plug the Atmel-ICE back in, then restart Studio.](#studio-unplug-the-atmel-ice-wait-a-few-seconds-plug-the-atmel-ice-back-in-then-restart-studio)
+	- [Terminal Instructions](#terminal-instructions)
+		- [Windows](#windows)
+			- [VERY IMPORTANT NOTES About TeraTerm or Putty on Windows](#very-important-notes-about-teraterm-or-putty-on-windows)
+		- [Mac](#mac)
+		- [Linux (eg Ubuntu)](#linux-eg-ubuntu)
+	- [Issues](#issues)
+
+## 📄 Test Runner
+[DSFF Test Runner Documentation](test/README.md)
 
 
 ## Overview
@@ -47,7 +58,7 @@ used to debug the code on the board and can be used to program the binary using 
 
 ## Operating Instructions
 
-Enter the 'help' command to get a list of the available commands, and details about usage of
+Enter the `help` command to get a list of the available commands, and details about usage of
 each command.  There are no other written instructions for use of the board.
 
 The simulated EEPROM (in FLASH) is used to store 2 settings:
@@ -55,10 +66,10 @@ The simulated EEPROM (in FLASH) is used to store 2 settings:
    pdelay - delay in milliseconds between asserting MAIN_EN and AUX_EN signals to power up
        the NIC 3.0 board [default 250]
 
-Use the 'set <param> <value>' command to change these settings.
+Use the `set <param> <value>` command to change these settings.
 
 Do  not confuse this simulated EEPROM with the FRU EEPROM on a NIC 3.0 board.  The command to
-access FRU EEPROM contents is just 'eepom' (see help for more).
+access FRU EEPROM contents is just `eeprom show` (see `help` for more).
 
 The signature of the simulated EEPROM should always be DE110C04.  Decoded, this means:
    "DE11" = project ID ('Dell' encoded)
@@ -82,8 +93,8 @@ In this document, <ENTER> means press the keyboard Enter key.
 
 Follow the Wiring and Terminal Instructions below to get started using the TTF board.
 
-The board firmware prompt is "dsff[n]>" (n=current slot 1 or 2 selected) and when you see 
-that, you can enter "help<ENTER>" for help on the available commands. 
+The board firmware prompt is `dsff[n]>`  (n=current slot 1 or 2 selected) and when you see 
+that, you can enter `help` for help on the available commands. 
 The help info, and the Usage section below, is the only documentation provided for board use.
 
 The purpose of the board is to provide support for thermal testing of NIC 3.0 cards.  
@@ -100,27 +111,27 @@ supported in the TTF firmware and will not work as one might expect. Do not do i
 
 2. Power up the card.  Wait for the heartbeat LED to transition from solid on to slow blink.
 
-3. Connect via serial cable.   If you don't see the expected prompt, press ENTER several times to get the prompt.
+3. Connect via serial cable.   If you don't see the expected prompt, press `ENTER` several times to get the prompt.
    You should see 'OCP NIC 3.0 DSFF Thermal Test Fixture V1.0.6 Board Rev X02' plus other information before the
    prompt.   Note that 'V1.0.6' and 'Board Rev X02' will differ on your system. 
 
-4. The default slot is always slot 1.  This is shown in the prompt 'dsff[1]>'.  Use the 'slot [1-2]' command
-   to change slots.  Most commands work on the current slot so it is important to select the proper slot.
+4. The default slot is always slot 1.  This is shown in the prompt `dsff[n]>`.  
+5. Use the Use the `slot [1-2]` command to change slots.  Most commands work on the current slot so it is important to select the proper slot.
 
-5. For each slot, the following is recommended:
+6. For each slot, the following is recommended:
 
 a. 'i2c scan' will show the I2C devices on the current slot's I2C bus.   I2C busses are ordinally numbered, so
    for slot 1 the bus is 0.  You should see the FRU EEPROM and the PCA9546 devices, plus on some cards, other
    devices.  If you switch slots with the slot command, the I2C scan is done automatically for you.
 
-b. 'eeprom show' will display the selected contents of the FRU EEPROM.  Verify that information.
+b. `eeprom show` will display the selected contents of the FRU EEPROM.  Verify that information.
 
 c. 'power up card' will power up the card completely (AUX and MAIN).   Use the help feature for other options.
 
 d. Verify signals in the 'pins' command output.  You can read and write pins using pin number in this output.
    You cannot write to an input pin.  Use the help feature for details on the read and write commands.
 
-At any time you can enter 'vers' to get the firmware version.  Be sure you have the latest version in GitHub.
+At any time you can enter `vers` to get the firmware version.  Be sure you have the latest version in GitHub.
 
 The 'status' command starts a realtime updated display.  That screen is only partially implemented as of the
 initial release of DSFF firmware.  Use at your own risk.
@@ -132,7 +143,7 @@ flash the firmware into a board - see Binary Executable Instructions below in th
 
 1. Download and install Visual Studio Code.
 
-2. In VS Code ("VSC"), go to Extensions and seach for "platformio" and install it.  This will take some time, so
+2. In VS Code ("VSC"), go to Extensions and search for "platformio" and install it.  This will take some time, so
 watch the status area in the bottom right of VSC for progress.  Note that PlatformIO ("PIO") also installs C/C++ 
 extensions which are needed.
 
@@ -143,7 +154,7 @@ options such as GitBash.  Point is, command-line git needs to be run to clone th
 already have/know a tool that will allow you to clone and manage a GitHub repository.
 
 3. Set up a Projects folder if you don't already have one.  For these instructions it is assumed that this is
-<home>/Documents/Projects.  VSC "may" be able to accomodate other directory structures, but of course, those
+<home>/Documents/Projects.  VSC "may" be able to accommodate other directory structures, but of course, those
 have not been tested.
 
     Windows:  <home> = C:/Users/<username>
@@ -202,15 +213,16 @@ Other LEDs may be lit if a NIC 3.0 board is inserted into a slot and the power i
 Neither NIC 3.0 board is powered up when the TTF board is powered up.  
 Use the 'power' command to power up the NIC 3.0 board.
 
-## Build/Debug Instructions
+## 🧰 Build and Debug Instructions
 
+### 🔧 Debugging
 In VSC, click Run | Start Debugging.  The code will be built for debug and you should see the debugger
 stop in main() at the init() call.   Click the blue |> icon in the debugger control area of VSC.
 
 NOTE: Sometimes when using the debugger, the serial over USB does not immediately connect.  See 
 Terminal Instructions below for more info.
 
-### Expected build warnings
+### ⚠️ Expected Build Warnings
 
 There should only be 3 warnings and no errors when building for debug or release.   The expected warnings
 are:
@@ -290,7 +302,7 @@ port already showing in DM that is NOT the COM port for TTF.
 Unzip /tools/CoolTermWin64Bit.zip into a folder of your choosing, then double click CoolTerm.exe to run.  
 Recommended to create a Desktop shortcut, and don't unzip into the repository.
 
-There is no installation necessary so you won't need admin priviledges to use this software.   
+There is no installation necessary so you won't need admin privileges to use this software.   
 The CoolTerm ReadMe.txt has the license agreement in it which is very open-ended.
 ```
 In Options | Terminal
@@ -304,7 +316,7 @@ In Options | Serial Port
 CoolTerm should automatically connect to the proper COM port like it did for me by clicking Connect.
 If not, Options | Serial Port has a pull-down to select the COM port.  Then OK and click Connect.
 
-Enter the help command then stretch the window vertically so that you can see all of the output from help.
+Enter the `help` command then stretch the window vertically so that you can see all of the output from help.
 
 If CoolTerm doesn't automatically reconnect after a power cycle, click Connect.
 
@@ -312,9 +324,9 @@ You can also save the connection info if you like.
 
 Caveats:
 1. The little down arrow on the right of the command bar doesn't work to retrieve past commands.  
-2. Up arrow requires an ENTER key afterwards.  
-3. the prompt dsff[1]> floats above the command entry bar which can be a little
-disconcerting at first.   Type your command into the command bar at the bottom and press ENTER.
+2. Up arrow requires an `ENTER` key afterwards.  
+3. the prompt `dsff[n]>`  floats above the command entry bar which can be a little
+disconcerting at first.   Type your command into the command bar at the bottom and press `ENTER`.
 4. Some output may be not aligned in terms of columns, because CoolTerm does not do VT-100 emulation.
 5. At 115200 baud, some characters are being dropped.  Recommend using a slower baud rate. This does not require
 any changes in TTF firmware.
@@ -324,7 +336,7 @@ Small prices to pay for no more hang ups!
 If you insist on using TeraTerm or Putty...
 
 Once you see the COM port in DM, open TeraTerm, then start a new serial connection on the new COM port. 
-You should see the TTF welcome message and TTF prompt dsff[n]> in the TeraTerm window.  Use baud rate
+You should see the TTF welcome message and TTF prompt `dsff[n]>` in the TeraTerm window.  Use baud rate
 of 115200 and defaults for the other options. Note: 'n' is the slot number selected.
 
 #### VERY IMPORTANT NOTES About TeraTerm or Putty on Windows
@@ -347,7 +359,7 @@ Get a listing of TTYs like this:
     crw-rw-rw-  1 root  wheel    9,   2 Jan 17 14:02 /dev/tty.usbmodem146201 
 
 Enter "screen /dev/tty.usbmodem146201 115200" (or whatever the output of the ls command indicates)
-and you should see the DSFF welcome message and DSFF prompt dsff[n]> in the terminal window.  While the
+and you should see the DSFF welcome message and DSFF prompt `dsff[n]>` in the terminal window.  While the
 baud rate of 115200 doesn't apply to serial over USB, it is required by the screen command.
 
 ### Linux (eg Ubuntu)
