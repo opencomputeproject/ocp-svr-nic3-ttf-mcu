@@ -30,14 +30,15 @@
 #   - Edge case rejection of scan command when no card powered
 ###################################################
 
-
 test_info			| Use Case C
-test_info			| 2 SFF boards inserted
+cards				| match()			| Cards present in slots 1 and 2
 
-test_info			| Validate PRSNT pins to insure 2 boards are present
+# capture PRSNTBn signals now (the 'cards match()' is required for test launcher)
 cards 				| presence()		| Cards present in slots 1 and 2
 
-# note: presence() captures the PRSNTBn for both slots and stores them internally
+test_info			| Validate PRSNT pins to insure 2 boards are present
+
+# note: presence() earlier captures the PRSNTBn for both slots and stores them internally
 
 test_info			| Verify board booted with card 1 selected
 slot 				| match() 			| Current slot selected is 1

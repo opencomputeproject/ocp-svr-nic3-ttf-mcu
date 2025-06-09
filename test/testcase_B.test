@@ -26,12 +26,9 @@
 #   - Output pin state correctness and sequencing
 ###################################################
 
-
 test_info			| Use Case B
-test_info			| 1 SFF board inserted only
 
 # Validate PRSNT pins to insure only 1 board is present
-test_info			| Verify 1 card is inserted
 cards 				| match() 			| Card present in slot 1
 
 # Verify board booted with card 1 selected

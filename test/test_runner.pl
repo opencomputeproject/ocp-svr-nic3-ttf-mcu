@@ -29,6 +29,9 @@ use Time::HiRes qw(usleep);
 use Data::Dumper;
 use Getopt::Long;
 use FindBin;
+use File::Path qw(make_path);
+use POSIX qw(strftime);
+
 use lib $FindBin::Bin;
 require "test_validations.pl";
 
@@ -113,7 +116,7 @@ sub logTestResult
 
 	if ($result eq FAIL && $exit_on_error) 
 	{
-		print "❌ Test FAIL and 'ERROR_EXIT' is set — aborting test.\n";
+		print "❌ Test failure and 'ERROR_EXIT' is set — aborting $test_file execution\n";
 		exit(1);
 	}
 
@@ -169,7 +172,7 @@ sub load_config
     }
 
     close $fh;
-	log_info("Loaded board configuration and test settings from $filename\n");
+#	log_info("Loaded board configuration and test settings from $filename\n");
 }
 
 sub load_pin_defines 
@@ -347,14 +350,22 @@ if ( not defined $test_file or not -f $test_file )
     die "Missing -f <filename> or '$test_file' does not exist\n";
 }
 
-# create log filename from input filename
-(my $logfile = $test_file) =~ s/\.test$/.out/;
+# load board configuration and settings
+load_config("dsff.conf");
+
+# Ensure OUTDIR exists
+my $outdir = $config{OUTDIR};
+make_path($outdir) unless -d $outdir;
+
+# Generate timestamp
+my $tsf = strftime("%Y%m%d_%H%M%S", localtime());
+
+# Create output filename from test file
+(my $basefile = $test_file) =~ s/\.test$//;
+my $logfile = "$outdir/${basefile}_$tsf.out";
 
 # --- Open log file ---
 open $logfh, '>', $logfile or die "Cannot open log file $logfile\n";
-
-# load board configuration and settings
-load_config("dsff.conf");
 
 # override script defaults with config file if found in config file
 $exit_on_error = $config{ERROR_EXIT} // 0;

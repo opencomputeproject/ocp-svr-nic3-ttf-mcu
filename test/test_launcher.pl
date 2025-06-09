@@ -8,6 +8,27 @@ use Text::CharWidth qw(mbswidth);
 my $test_dir = ".";
 my $test_runner = "./test_runner.pl";
 my $config_file;
+my $failed = 0;
+my $passed = 0;
+my $box_width = 64;  # Inner width between borders
+
+# draw a pretty box around test info
+sub box_line {
+	my ($label, $value) = @_;
+
+	# Pad label to fixed width visually (14 columns)
+	my $label_width = 14;
+	my $label_pad = $label . ':';
+	my $pad_len = $label_width - mbswidth($label_pad);
+	$pad_len = 0 if $pad_len < 0;
+	$label_pad .= ' ' x $pad_len;
+
+	my $content = "$label_pad$value";
+	my $content_width = mbswidth($content) + 2;
+	my $padding = ' ' x ($box_width - $content_width);
+
+	return "║ $content$padding ║\n";
+}
 
 # === Require -c <config_file> ===
 while (@ARGV) {
@@ -41,7 +62,8 @@ opendir(my $dh, $test_dir) or die "❌ Cannot open $test_dir: $!";
 my @test_files = grep { /\.test$/ && -f "$test_dir/$_" } sort readdir($dh);
 closedir($dh);
 
-foreach my $file (@test_files) {
+foreach my $file (@test_files) 
+{
     open(my $fh, '<', "$test_dir/$file") or die "❌ Can't open $file: $!";
 
     my $purpose = "";
@@ -79,59 +101,46 @@ foreach my $file (@test_files) {
     }
 
     print "\n";
-	my $box_width = 60;  # Inner width between borders
 
-	sub box_line {
-		my ($label, $value) = @_;
 
-		# Pad label to fixed width visually (14 columns)
-		my $label_width = 14;
-		my $label_pad = $label . ':';
-		my $pad_len = $label_width - mbswidth($label_pad);
-		$pad_len = 0 if $pad_len < 0;
-		$label_pad .= ' ' x $pad_len;
 
-		my $content = "$label_pad$value";
-		my $content_width = mbswidth($content) + 2;
-		my $padding = ' ' x ($box_width - $content_width);
-
-		return "║ $content$padding ║\n";
-	}
-
+	# print pretty box around test info
 	print "╔" . ("═" x $box_width) . "╗\n";
 	print box_line("🚀 Test File",  $file);
 	print box_line("📘 Purpose",    $purpose);
 	print box_line("🔌 Required",   $card_hint);
 	print "╚" . ("═" x $box_width) . "╝\n";
 
-
-	print "\n⛔ User actions required:\n\n";
-	print "   1. Power down board.\n";
-	print "   2. Power down board.\n";
-	print "   3. $card_hint\n";
-	print "   4. Power up board\n";
-	print "   Press ⏎ to run this test  |  Control-C to exit\n";
+	print "   ⛔  Power down board\n";
+	print "   ⚠️   \e[1;33m$card_hint\e[0m\n";
+	print "   👉  Power up board\n";
+	print "   ▶️   Press ⏎ to run $file\n";
 
     <STDIN>;  # Wait for any key
 	print "Starting $file...\n";
 	sleep(1);
 
+	# run the testcase
     my $result = system($test_runner, "-f", "$test_dir/$file");
-
     my $exit_code = $result >> 8;
+	$passed++ unless $exit_code;
+	$failed++ if $exit_code;
 
-
-    if ($exit_code == 0) 
+	if ( $exit_code )
 	{
-        print "✅ Test $file completed successfully.\n";
-    } 
-	else 
-	{
-        warn "⚠️  Test $file failed (exit code $exit_code).\n";
         if ($exit_on_error) 
 		{
-            print "🛑 Exiting due to 'ERROR_EXIT = 1' in config.\n";
+            print "🛑 Exiting $0 prematurely due to ERROR_EXIT set in config file and test failure\n";
             exit($exit_code);
         }
     }
 }
+
+if ($failed == 0) {
+    print "\n✅  All tests passed\n";
+} else {
+    print "\n❌  $failed tests failed\n" if $failed > 1;
+	print "\n❌  1 test failed\n" if $failed == 1;
+}
+
+

@@ -22,7 +22,6 @@
 ###################################################
 
 test_info			| Regress issue #26
-test_info			| Verify 2 cards are inserted
 cards 				| match() 			| Cards present in slots 1 and 2
 
 test_info			| Verify board booted to slot 1
