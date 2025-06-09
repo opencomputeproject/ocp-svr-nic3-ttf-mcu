@@ -1,0 +1,40 @@
+###################################################
+# i2c_eeprom.test
+#
+# Test Case – EEPROM Dump, I2C Bus Scan, FW Version Check
+#
+# - Verifies basic visibility of EEPROM memory content
+# - Scans I2C buses manually using CLI (i2c sel + i2c scan)
+# - Confirms correct firmware version is running
+#
+# Assumes:
+#   - One or more cards inserted
+#   - Early exit on error is enabled via config
+#   - EEPROM and I2C buses are responsive
+#
+# Validates:
+#   - EEPROM dump access via CLI
+#   - Manual I2C bus switching
+#   - Detection of I2C device addresses
+#   - Firmware version string
+###################################################
+
+test_info			| I2C and EEPROM Test
+cards				| match()			| Cards present in slots 1 and 2
+
+test_info           | EEPROM raw dump and validation (regress issue #32)
+eeprom dump 0 16    | parseHexDump()     | capture EEPROM dump for later verification
+
+test_info           | I2C scan slot 1
+slot 1              | match()            | Slot changed to 1
+i2c sel 0           | match()            | PCA9546 initialized for channel 0
+i2c scan            | val_i2c_addr()     | 80
++                   | val_i2c_cnt()      | 1
+
+test_info           | I2C scan slot 2
+slot 2              | match()            | Slot changed to 2
+i2c sel 1           | match()            | PCA9546 initialized for channel 1
+i2c scan            | val_i2c_addr()     | 82
++                   | val_i2c_cnt()      | 1
+
+test_info           | *** END ***

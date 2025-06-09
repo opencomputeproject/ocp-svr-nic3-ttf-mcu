@@ -59,9 +59,12 @@ my $total_elapsed = 0;
 my $loop_elapsed;
 my $overall_start;
 my $loop_start;
+my $exit_on_error = 0;
+my $iteration_delay_sec = 20;
+
 
 # ----- CONFIG -----
-my $port_name = "/dev/tty.usbmodem1443201";
+my $port_name;
 my $baud = 115200;
 my $response_timeout = 5;   # seconds
 my $boot_read_iterations = 15;
@@ -107,6 +110,13 @@ sub logTestResult
         print $logfh "$ts [FAIL] $message\n";
         $failed++;
     }
+
+	if ($result eq FAIL && $exit_on_error) 
+	{
+		print "❌ Test FAIL and 'ERROR_EXIT' is set — aborting test.\n";
+		exit(1);
+	}
+
 }
 
 # --- Helper: Logger w/out timestamp or [TYPE] ---
@@ -157,8 +167,9 @@ sub load_config
             $config{$key} = $val;
         }
     }
+
     close $fh;
-	log_info("Loaded board configuration from $filename\n");
+	log_info("Loaded board configuration and test settings from $filename\n");
 }
 
 sub load_pin_defines 
@@ -342,8 +353,18 @@ if ( not defined $test_file or not -f $test_file )
 # --- Open log file ---
 open $logfh, '>', $logfile or die "Cannot open log file $logfile\n";
 
-# load board configuration
+# load board configuration and settings
 load_config("dsff.conf");
+
+# override script defaults with config file if found in config file
+$exit_on_error = $config{ERROR_EXIT} // 0;
+$port_name = $config{SERIAL_PORT}; # else allow it to fail
+$baud = $config{BAUDRATE} // $baud;
+$response_timeout = $config{RESPONSE_TIMEOUT_SEC} // $response_timeout;
+$boot_read_iterations = $config{BOOT_READ_ITERATIONS} // $boot_read_iterations;
+$path_to_header_file = $config{PIN_HEADER_PATH} // $path_to_header_file;
+$expected_banner = $config{EXPECTED_BANNER} // $expected_banner;
+$iteration_delay_sec = $config{ITERATION_DELAY_SEC} // $iteration_delay_sec;
 
 # load pin defines from ../src/include/main.hpp 
 load_pin_defines();
@@ -680,7 +701,10 @@ while ( $loop_counter-- )
 		log_info("Iteration elapsed time: $format\n");
 
 		$ts = timestamp();
-		log_info("Sleeping for 20 sec :: iteration delay\n\n");
+		log_info("Sleeping for $iteration_delay_sec sec :: iteration delay\n\n");
+
+		sleep($config{'ITERATION_DELAY_SEC'}) if $config{'ITERATION_DELAY_SEC'};
+
 		sleep(20);
 		$ts = timestamp();
 	}

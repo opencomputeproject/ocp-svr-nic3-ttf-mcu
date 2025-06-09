@@ -9,7 +9,7 @@
 
 // test versions 1.0.x during bringup then 1.1.x releases
 
-#define VERSION_ID               "1.0.12"
+#define VERSION_ID               "1.0.13"
 
 #define X01_VALUE                 1
 #define BUILD_DATE                __DATE__

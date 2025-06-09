@@ -1,3 +1,27 @@
+###################################################
+# Scan Chain Validation with Dual Cards Inserted
+#
+# - Requires both NIC card slots populated
+# - Enforces early exit if either card is missing (via config: ERROR_EXIT = 1)
+# - Powers up cards in both slots and validates scan chain register
+# - Captures PRSNTBn states for correlation
+# - Validates that scan data pins match expected hardware layout
+# - Re-checks scan chain register and pin mapping after card is fully powered
+#
+# Tests:
+#   - power up sequence integrity
+#   - presence detection
+#   - scan chain and scan data pin correctness
+#   - slot switching logic
+#
+# Relies on: presence(), val_scan(), val_pins(), power control
+###################################################
+
+test_info			| Focused test for scan chain for 2 cards
+
+# verify 2 cards are inserted (exits if ERROR_EXIT set in conf file)
+cards				| match()			| Cards present in slots 1 and 2
+
 power up card 		| match() 			| Power up sequence complete
 +					| val_scan()		| Validate scan chain register is not all 1's
 

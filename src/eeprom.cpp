@@ -235,6 +235,13 @@ int eepromCmd(int arg)
         return(1);
     }
 
+    // select the EEPROM address from the table, first validating the slot
+    // number to avoid segfault
+    if ( currentSlot > 0 && currentSlot < 3 )
+    {
+        eepromI2CAddr = eepromAddresses[currentSlot - 1];
+    }
+
     if ( arg == 1 )
     {
         if ( strcmp(tokens[1], "show") != 0 )
@@ -265,6 +272,14 @@ int eepromCmd(int arg)
                 return(1);
             }
 
+			readEEPROM(eepromI2CAddr, 0, EEPROMBuffer, 1);
+			if ( EEPROMBuffer[0] != 1 )
+			{
+				sprintf(outBfr, "Unable to locate FRU EEPROM at expected SMB address 0x%02X on slot %u", eepromI2CAddr, currentSlot);
+				SHOW();
+				return(0);
+			}
+
             readEEPROM(eepromI2CAddr, offset, EEPROMBuffer, length);
             dumpMem(EEPROMBuffer, length);
             return(0);
@@ -282,17 +297,7 @@ int eepromCmd(int arg)
         return(1);
     }
 
-    // TODO this logic is flaky
-    // select the EEPROM address from the table, first validating the slot
-    // number to avoid segfault
-    if ( currentSlot > 0 && currentSlot < 3 )
-    {
-        eepromI2CAddr = eepromAddresses[currentSlot - 1];
-    }
-
     // the first byte in the EEPROM should be a 1 which is the format version
-    // TODO: this may evolve over time and the code below need to be refactored
-
     readEEPROM(eepromI2CAddr, 0, EEPROMBuffer, 1);
     if ( EEPROMBuffer[0] != 1 )
     {

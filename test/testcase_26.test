@@ -1,7 +1,24 @@
 ###################################################
-# dual_boards.test script TEST CASE 26 -- 2 cards
-# regress issue #26 must AUX=1 card 1 in order to
-# power up card 2
+# Test Case 26 – AUX Dependency Between Cards
+#
+# - Regression test for issue #26:
+#   Card 2 cannot power up unless AUX is enabled on Card 1
+# - Requires both card slots populated
+# - Enforces early exit if both cards not present (via config: ERROR_EXIT = 1)
+#
+# Test Flow:
+#   1. Confirm 2 cards inserted and booted to slot 1
+#   2. Switch to slot 2 → verify I2C + EEPROM present
+#   3. Attempt power-up of slot 2 → confirm it fails
+#   4. Switch back to slot 1 → enable AUX only
+#   5. Switch to slot 2 → power-up now succeeds
+#   6. Confirm expected control outputs (MAIN_EN, AUX_EN)
+#   7. Power down both cards to return to baseline
+#
+# Validates:
+#   - Hardware interdependency between AUX signals
+#   - Proper failure behavior when prerequisites are unmet
+#   - Slot switching, I2C enumeration, and EEPROM detection
 ###################################################
 
 test_info			| Regress issue #26

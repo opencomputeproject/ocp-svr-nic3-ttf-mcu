@@ -1,7 +1,35 @@
 ###################################################
-# dual_boards.test script TEST CASE C 
-# 2 card functionality of both slots
+# Test Case C – Full Dual-Card Functional Coverage
+#
+# - Two NIC cards inserted, both slots exercised
+# - Validates independent power control, EEPROM access,
+#   scan chain behavior, and slot-switching logic
+# - Assumes early exit on error is enabled via config
+#
+# Test Flow:
+#   1. Confirm 2 cards inserted using presence()
+#      - PRSNTBn states for both slots are stored internally
+#   2. Boot into slot 1 → confirm powered down
+#   3. Verify EEPROM available on slot 1 (power off)
+#   4. Power up slot 1
+#      - Validate scan chain and control outputs
+#   5. Verify scan pins match hardware (slot 1)
+#   6. Switch to slot 2 → validate I2C device addresses
+#   7. Check EEPROM in slot 2
+#   8. Confirm card 2 is off, then power it up
+#      - Validate scan chain, control outputs, EEPROM again
+#   9. Power down card 1 (even while slot 2 selected)
+#  10. Confirm scan command fails with no powered card
+#  11. Power down slot 2 to clean up
+#
+# Validates:
+#   - Dual-slot card handling from boot to shutdown
+#   - Slot switching and resource isolation
+#   - EEPROM access with and without power
+#   - Scan chain and pin correctness per slot
+#   - Edge case rejection of scan command when no card powered
 ###################################################
+
 
 test_info			| Use Case C
 test_info			| 2 SFF boards inserted

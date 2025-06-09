@@ -158,7 +158,7 @@ sub presence
 	# update the testcase count - first check above is counted by
 	# the test runner; this additional step has to be counted now
 	count_internal_testcases("pin capture");
-	
+
     if (%stored_presence_pins) 
 	{
 		$logger->(PASS, "PRSNTBn pins captured from cards output");
@@ -192,6 +192,29 @@ my %pin_spec_map = (
     # 'WAKE_N'         => [ 'WAKE_N',       0, 1 ],
     # 'FAN_ON_AUX'     => [ 'FAN_ON_AUX',   0, 0 ],
 );
+
+sub parseHexDump {
+	shift;
+    my ($response) = @_;
+
+    my @lines = split /\n/, $response;
+    my @hex_bytes;
+
+    foreach my $line (@lines) {
+        # Remove CLI prompt like 'dsff[1]>'
+        $line =~ s/^.*?>\s*//;
+
+        # Remove ASCII side-dump if present
+        $line =~ s/\s*\|.*$//;
+
+        # Extract hex byte pairs
+        push @hex_bytes, ($line =~ /\b([0-9A-Fa-f]{2})\b/g);
+    }
+
+	print Dumper \@hex_bytes;
+	
+    return @hex_bytes;
+}
 
 sub val_pins 
 {

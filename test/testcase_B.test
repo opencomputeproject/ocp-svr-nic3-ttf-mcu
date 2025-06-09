@@ -1,7 +1,31 @@
 ###################################################
-# dual_boards.test script TEST CASE B standalone
-# functionality
+# Test Case B – Standalone Slot 1 Functionality
+#
+# - Single-card test with only slot 1 populated
+# - Verifies basic power sequencing, EEPROM access,
+#   and GPIO-level power control signals
+# - Assumes early exit on error is enabled via config
+#
+# Test Flow:
+#   1. Confirm only 1 card is inserted (slot 1)
+#   2. Verify board booted into slot 1
+#   3. Confirm card starts powered down
+#   4. Check FRU EEPROM is accessible even while powered off
+#   5. Power up card 1
+#      - Validate scan chain
+#      - Confirm MAIN and AUX power lines go high
+#   6. Verify EEPROM remains visible with power on
+#   7. Power down card
+#      - Confirm MAIN/AUX outputs go low
+#      - Confirm NIC_PWR_GOOD drops as expected
+#
+# Validates:
+#   - Slot detection and auto-selection
+#   - Power-on behavior of a single NIC card
+#   - EEPROM access before/after power state transitions
+#   - Output pin state correctness and sequencing
 ###################################################
+
 
 test_info			| Use Case B
 test_info			| 1 SFF board inserted only
