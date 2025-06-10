@@ -84,8 +84,8 @@ void debug_scan(void);
   {            PWRBRK_OCP2, INPUT,           ACT_LO, "PWRBRK_OCP2_N"},    
 
 // row 12 PCIE reset signals (outputs)
-  {                PERST0_N, OUTPUT,          ACT_LO, "PERST0_N"},
-  {           PERST4_OCP2_N, OUTPUT,          ACT_LO, "PERST4_OCP2_N"},
+  {                PERST0_N, INPUT,          ACT_LO, "PERST0_N"},
+  {           PERST4_OCP2_N, INPUT,          ACT_LO, "PERST4_OCP2_N"},
 
 // row 13
 {                NCSI_RST_N, INPUT,          ACT_LO, "NCSI_RST_N"},

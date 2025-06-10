@@ -300,6 +300,9 @@ sub parse_show_data {
 		$fru_data{'Part Number'} = $part_number_data;
 	}
 
+	# add 2 to internal testcases (3 total but 1 is automatically counted)
+	count_internal_testcases("EEPROM fields", 2);
+
 	foreach my $field_name (sort keys %fru_data) 
 	{
 		my $field_value = $fru_data{$field_name};
@@ -309,6 +312,8 @@ sub parse_show_data {
 
 		# Search for this byte sequence in the main data array
 		my $index = find_byte_sequence(\@saved_eeprom_dump_bytes, \@field_byte_sequence);
+
+		
 
 		if ($index != -1) 
 		{
