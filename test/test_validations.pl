@@ -193,27 +193,147 @@ my %pin_spec_map = (
     # 'FAN_ON_AUX'     => [ 'FAN_ON_AUX',   0, 0 ],
 );
 
-sub parseHexDump {
-	shift;
-    my ($response) = @_;
+our @saved_eeprom_dump_bytes;
 
-    my @lines = split /\n/, $response;
-    my @hex_bytes;
+sub parse_hex_dump {
+    shift;                     # drop the invocant
+    my ($response) = @_;       # entire dump without newlines
 
-    foreach my $line (@lines) {
-        # Remove CLI prompt like 'dsff[1]>'
-        $line =~ s/^.*?>\s*//;
+    @saved_eeprom_dump_bytes = ();   # clear previous data
 
-        # Remove ASCII side-dump if present
-        $line =~ s/\s*\|.*$//;
+	$response =~ s/dsff\[[12]\]>\s*//g;
 
-        # Extract hex byte pairs
-        push @hex_bytes, ($line =~ /\b([0-9A-Fa-f]{2})\b/g);
+	# 1. Remove everything between pipes, including the pipes and surrounding whitespace.
+	# This eliminates the human-readable ASCII representation.
+	$response =~ s/\|\s*[^|]*?\s*\|//g;
+
+	# 2. Extract only valid 2-character hexadecimal pairs.
+	# This is the most crucial step for robustness.
+	my @hex_pairs;
+	while ($response =~ /([0-9a-fA-F]{2})/g) {
+		push @hex_pairs, $1;
+	}
+
+	# 3. Join the extracted hex pairs with a single space.
+	$response = join ' ', @hex_pairs;
+
+    # Convert to integers and store
+    push @saved_eeprom_dump_bytes, map { hex($_) } @hex_pairs;
+}
+
+# Function to search for a byte sequence within a larger byte array
+sub find_byte_sequence {
+    my ($main_array_ref, $sequence_array_ref) = @_;
+
+    my @main_array = @$main_array_ref;
+    my @sequence = @$sequence_array_ref;
+
+    my $main_len = scalar @main_array;
+    my $seq_len = scalar @sequence;
+
+    return -1 if $seq_len == 0;         # Can't search for an empty sequence
+    return -1 if $seq_len > $main_len; # Sequence can't be longer than the main array
+
+    # Sliding window search
+    for (my $i = 0; $i <= $main_len - $seq_len; $i++) {
+        my $match = 1; # Assume a match for the current window
+        for (my $j = 0; $j < $seq_len; $j++) {
+            # If any byte in the window doesn't match the sequence, it's not a match
+            if ($main_array[$i + $j] != $sequence[$j]) {
+                $match = 0;
+                last; # No need to check further in this window
+            }
+        }
+        if ($match) {
+            return $i; # Full sequence match found at this index
+        }
     }
 
-	print Dumper \@hex_bytes;
-	
-    return @hex_bytes;
+    return -1; # Sequence not found anywhere in the array
+}
+
+our %fru_data;
+
+sub ascii_to_decimal_bytes {
+    my ($ascii_string) = @_;
+    my @decimal_bytes;
+    foreach my $char (split //, $ascii_string) {
+        push @decimal_bytes, ord($char);
+    }
+    return @decimal_bytes;
+}
+
+sub parse_show_data {
+    shift;                       # drop the invocant
+    my ($response) = @_;
+
+	# First, remove the "dsff[n]>" prompt if it's present at the end
+	$response =~ s/dsff\[\d+\]>\s*$//;
+
+	my %fru_data = (); # Initialize an empty hash
+
+	# 1. Normalize all sequences of multiple spaces to a single space.
+	#    This is still crucial for consistent matching, regardless of fixed positions.
+	$response =~ s/\s+/ /g;
+
+	# 2. Extract Manufacturer
+	#    Manufacturer: (data) Product
+	if ($response =~ /Manufacturer:\s*(.*?)\s*Product Name:/) {
+		my $manufacturer_data = $1;
+		$manufacturer_data =~ s/^\s+|\s+$//g; # Trim leading/trailing spaces
+		$fru_data{'Manufacturer'} = $manufacturer_data;
+	}
+
+	# 3. Extract Product Name
+	#    Product Name: (data) Serial
+	if ($response =~ /Product Name:\s*(.*?)\s*Serial Number:/) {
+		my $product_name_data = $1;
+		$product_name_data =~ s/^\s+|\s+$//g; # Trim leading/trailing spaces
+		$fru_data{'Product Name'} = $product_name_data;
+	}
+
+	# 4. Extract Part Number
+	#    Part Number: (data) FRU
+	if ($response =~ /Part Number:\s*(.*?)\s*FRU File ID:/) {
+		my $part_number_data = $1;
+		$part_number_data =~ s/^\s+|\s+$//g; # Trim leading/trailing spaces
+		$fru_data{'Part Number'} = $part_number_data;
+	}
+
+	foreach my $field_name (sort keys %fru_data) 
+	{
+		my $field_value = $fru_data{$field_name};
+
+		# Convert the field's ASCII value (e.g., "BRCM 4P...") to a sequence of decimal bytes
+		my @field_byte_sequence = ascii_to_decimal_bytes($field_value);
+
+		# Search for this byte sequence in the main data array
+		my $index = find_byte_sequence(\@saved_eeprom_dump_bytes, \@field_byte_sequence);
+
+		if ($index != -1) 
+		{
+			$logger->(PASS, "$field_name: $field_value found at byte index $index");
+		} 
+		else 
+		{
+			if ( $field_value =~ /ERROR/ or $field_value =~ /INVALID/ )
+			{
+				$logger->(FAIL, "$field_name: $field_value");
+			}
+			else
+			{
+				$logger->(FAIL, "$field_value NOT found");
+			}
+		}
+	}
+}
+
+
+sub val_manuf {
+	shift;
+	my ($response) = @_;
+
+
 }
 
 sub val_pins 

@@ -23,7 +23,8 @@ test_info			| I2C and EEPROM Test
 cards				| match()			| Cards present in slots 1 and 2
 
 test_info           | EEPROM raw dump and validation (regress issue #32)
-eeprom dump 0 16    | parseHexDump()     | capture EEPROM dump for later verification
+eeprom dump 0 100   | parse_hex_dump()  | capture EEPROM dump for later verification
+eeprom show			| parse_show_data()	| validate formatted fields
 
 test_info           | I2C scan slot 1
 slot 1              | match()            | Slot changed to 1
@@ -36,5 +37,9 @@ slot 2              | match()            | Slot changed to 2
 i2c sel 1           | match()            | PCA9546 initialized for channel 1
 i2c scan            | val_i2c_addr()     | 82
 +                   | val_i2c_cnt()      | 1
+
+test_info           | EEPROM raw dump and validation (regress issue #32)
+eeprom dump 0 100   | parse_hex_dump()  | capture EEPROM dump for later verification
+eeprom show			| parse_show_data()	| validate formatted fields
 
 test_info           | *** END ***

@@ -37,7 +37,12 @@ common_hdr_t            commonHeader;
 board_hdr_t             boardHeader;
 prod_hdr_t              prodHeader;
 eeprom_desc_t           EEPROMDescriptor;
-const char              sixBitASCII[64] = " !\"$%&'()*+,-./123456789:;<=>?ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_";
+
+const char sixBitASCII[65] =
+    " !\"#$%&'()*+,-./" 			// 0x20 - 0x2F (space to slash)
+    "0123456789:;<=>?" 				// 0x30 - 0x3F (0 to question mark)
+    "@ABCDEFGHIJKLMNOPQRSTUVWXYZ" 	// 0x40 - 0x5A (@ to Z)
+    "[\\]^_"; 						// 0x5B - 0x5F ([ to underscore)
 
 //===================================================================
 //                      EEPROM/NVM Stuff
@@ -115,6 +120,9 @@ void writeEEPROMPage(uint8_t i2cAddr, long eeAddress, byte *buffer)
   * @param  bytes pointer to packed data
   * @retval None
   */
+
+ #if 0
+ // this appears to be wrong see issue #33
 void unpack6bitASCII(char *s, uint8_t field_length, uint8_t *bytes)
 {
     uint8_t         temp;
@@ -139,6 +147,57 @@ void unpack6bitASCII(char *s, uint8_t field_length, uint8_t *bytes)
 
     *s = 0;
 }
+#else
+
+void unpack6bitASCII(char *s, uint8_t field_length, uint8_t *bytes)
+{
+    uint8_t         val_6bit;
+    uint16_t        byte_offset = 0; // Renamed for clarity: this refers to the offset in the 'bytes' array.
+    uint8_t         chars_processed = 0;
+	char			c;
+
+    // Loop until all 'field_length' 6-bit characters are processed.
+    // Each iteration processes a block of 3 bytes to get 4 characters.
+    while (chars_processed < field_length)
+    {
+        // Character 0: Bits 5-0 of current byte (bytes[byte_offset])
+        val_6bit = bytes[byte_offset];
+		val_6bit &= 0x3F;
+        c = sixBitASCII[val_6bit];
+		*s++ = c;
+        chars_processed++;
+        if (chars_processed >= field_length) break; // Break if we've processed all required characters
+
+        // Character 1: Bits 7-6 of current byte (bytes[byte_offset])
+        //              AND Bits 3-0 of next byte (bytes[byte_offset + 1])
+        val_6bit = ((bytes[byte_offset] >> 6) & 0x03) | ((bytes[byte_offset + 1] & 0x0F) << 2);
+        c = sixBitASCII[val_6bit];
+		*s++ = c;
+        chars_processed++;
+        if (chars_processed >= field_length) break;
+
+        // Character 2: Bits 7-4 of next byte (bytes[byte_offset + 1])
+        //              AND Bits 1-0 of third byte (bytes[byte_offset + 2])
+        val_6bit = ((bytes[byte_offset + 1] >> 4) & 0x0F) | ((bytes[byte_offset + 2] & 0x03) << 4);
+        c = sixBitASCII[val_6bit];
+		*s++ = c;
+        chars_processed++;
+        if (chars_processed >= field_length) break;
+
+        // Character 3: Bits 7-2 of third byte (bytes[byte_offset + 2])
+        val_6bit = (bytes[byte_offset + 2] >> 2) & 0x3F;
+        c = sixBitASCII[val_6bit];
+		*s++ = c;
+        chars_processed++;
+        // No need to break here, as the loop condition will be checked next.
+
+        // Advance to the next block of 3 bytes for the next 4 characters
+        byte_offset += 3;
+    }
+
+    *s = 0; // Null-terminate the string
+}
+#endif
 
 // --------------------------------------------
 // extractField() - extract next field in an
@@ -155,7 +214,16 @@ uint16_t extractField(char *t, uint16_t field_offset)
     uint16_t            field_length = GET_LENGTH(EEPROMBuffer[field_offset]);
     uint8_t             temp;
 
+	if (EEPROMBuffer[field_offset] == 0xC1)
+    	return 0xFFFF;  // End-of-fields marker hit
+
     field_offset++;
+
+	if (field_type > 3 || field_type == 0) 
+	{
+		strcpy(t, "[ERROR: Invalid or reserved field type]");
+		return field_offset + 1;
+	}
 
     if ( field_type == 3 )
     {
@@ -163,12 +231,43 @@ uint16_t extractField(char *t, uint16_t field_offset)
         strncpy(t, (char *) &EEPROMBuffer[field_offset], field_length);
         t[field_length] = 0;
     }
-    else if ( field_type == 2 )
-    {
-        // 6-bit ASCII
-        unpack6bitASCII(t, field_length, &EEPROMBuffer[field_offset]);
-    }
-    else if ( field_type == 1 )
+	else if (field_type == 2)
+	{
+		// Check whether at least 1 byte looks like valid printable ASCII (false positive)
+		bool maybe_raw_ascii = false;
+		for (uint8_t i = 0; i < field_length; i++) {
+			uint8_t b = EEPROMBuffer[field_offset + i];
+			if (b >= 0x20 && b <= 0x7E) {
+				maybe_raw_ascii = true;
+				break;
+			}
+		}
+
+		unpack6bitASCII(t, field_length, &EEPROMBuffer[field_offset]);
+
+		bool decoded_looks_ascii = true;
+		for (uint8_t i = 0; t[i]; i++) {
+			if ((unsigned char)t[i] < 0x20 || (unsigned char)t[i] > 0x7E) {
+				decoded_looks_ascii = false;
+				break;
+			}
+		}
+
+		// Trigger error if:
+		//  - Raw bytes *look like* they're not 6-bit encoded (i.e., include printable ASCII or TLV header)
+		//  - And decoded data is still "printable"
+		if (maybe_raw_ascii && decoded_looks_ascii) {
+			strcpy(t, "[INVALID: 6BIT+ASCII or INV TLV]");
+			return field_offset + field_length;
+		}
+
+		// Even if not raw ASCII, but unpacked version is nonsense, flag it optionally
+		if (!decoded_looks_ascii) {
+			strcpy(t, "[ERROR: 6-bit decoding failed]");
+			return field_offset + field_length;
+		}
+	}
+	else if ( field_type == 1 )
     {
         // BCD plus per 13.1 in platform mgt spec 
         // TODO - untested, haven't seen this type of data in test boards
@@ -203,12 +302,22 @@ uint16_t extractField(char *t, uint16_t field_offset)
     else
     {
         // binary or unspecified
-        strcpy(t, "Binary or unspecified format");
+        strcpy(t, "[ERROR: Binary or unspecified format]");
         while ( field_length-- > 0 )
         {
             sprintf(t++, "%02X", EEPROMBuffer[field_offset++]);
         }
     }
+
+	uint8_t next = EEPROMBuffer[field_offset + field_length];
+	if ((next & 0xC0) == 0xC0 && next != 0xC1) {
+		// Looks like the start of a TLV header (0xC0–0xCF), but not the end-of-fields marker
+		// That's expected, so do nothing here — just info/debug if needed
+	} else if (next != 0x00 && next != 0xC1) {
+		// Unexpected byte — not TLV, not padding, not end marker
+		strcpy(t, "[ERROR: Unexpected byte, structure corrupted]");
+		return field_offset + field_length;
+	}
 
     // adjust field offset for caller past field just processed
     return(field_offset + field_length);
@@ -223,7 +332,7 @@ int eepromCmd(int arg)
 {
     uint16_t          eepromAddr = 0;
     uint8_t           eepromI2CAddr = 0x52;             // default, address selected based on currentSlot
-    char              tempStr[256];
+    static char       tempStr[256];
     uint16_t          field_offset;
     uint32_t          deltaTime;
     time_t            t;
@@ -313,6 +422,7 @@ int eepromCmd(int arg)
     readEEPROM(eepromI2CAddr, eepromAddr, (byte *) &commonHeader, sizeof(common_hdr_t));
 
 #ifdef EEPROM_DEBUG
+	terminalOut("Common header:\n");
     dumpMem((unsigned char *) &commonHeader, sizeof(common_hdr_t));
 #endif
     terminalOut( "--- COMMON HEADER DATA");
@@ -345,7 +455,8 @@ int eepromCmd(int arg)
     eepromAddr = EEPROMDescriptor.board_area_offset_actual;
     readEEPROM(eepromI2CAddr, eepromAddr, (byte *) &boardHeader, sizeof(board_hdr_t));
 #ifdef EEPROM_DEBUG
-    dumpMem(EEPROMBuffer, sizeof(board_hdr_t));
+	terminalOut("Board header:\n");
+    dumpMem((uint8_t *) &boardHeader, sizeof(board_hdr_t));
 #endif
     EEPROMDescriptor.board_area_length = boardHeader.board_area_length * 8;
 
@@ -366,36 +477,42 @@ int eepromCmd(int arg)
     sprintf(outBfr, "Bd Area Length:  %d", EEPROMDescriptor.board_area_length);
     SHOW();
 
-    // read the entire board area
-    eepromAddr += sizeof(board_hdr_t);
-    readEEPROM(eepromI2CAddr, eepromAddr, (byte *) &EEPROMBuffer, EEPROMDescriptor.board_area_length);
+	// Read the entire board area, starting at the offset
+	eepromAddr = EEPROMDescriptor.board_area_offset_actual;
+	readEEPROM(eepromI2CAddr, eepromAddr, EEPROMBuffer, EEPROMDescriptor.board_area_length);
+
 #ifdef EEPROM_DEBUG
+	terminalOut("Board area:\n");
     dumpMem((unsigned char *) EEPROMBuffer, EEPROMDescriptor.board_area_length);
 #endif
-    field_offset = 0;
 
-    // extract manufacturer name; type/lenth is last item in board header
-    field_offset = extractField(tempStr, field_offset);
-    sprintf(outBfr, "Manufacturer:    %s", tempStr);
-    SHOW();
+	field_offset = extractField(tempStr, 6);
+	if (field_offset == 0xFFFF) return 0;
+
+	sprintf(outBfr, "Manufacturer:    %s", tempStr);
+	SHOW();
 
     // extract the next field: product name
     field_offset = extractField(tempStr, field_offset);
+	if (field_offset == 0xFFFF) return 0;
     sprintf(outBfr, "Product Name:    %s", tempStr);
     SHOW();
 
     // extract the next field: serial number
     field_offset = extractField(tempStr, field_offset);
+	if (field_offset == 0xFFFF) return 0;
     sprintf(outBfr, "Serial Number:   %s", tempStr);
     SHOW();
 
     // extract the next field: part #
     field_offset = extractField(tempStr, field_offset);
+	if (field_offset == 0xFFFF) return 0;
     sprintf(outBfr, "Part Number:     %s", tempStr);
     SHOW();
 
     // FRU File ID
     field_offset = extractField(tempStr, field_offset);
+	if (field_offset == 0xFFFF) return 0;
     sprintf(outBfr, "FRU File ID:     %s", tempStr);
     SHOW();
 
@@ -403,7 +520,7 @@ int eepromCmd(int arg)
     // nor is the check for the 0xC1 terminator checked
 
 #if 0
-// See GitHub Issue #4 (Need a decision on FRU EEPROM 'other areas'
+// See GitHub TTF (SFF) Issue #4 (Need a decision on FRU EEPROM 'other areas'
     // read the product area header
     eepromAddr = EEPROMDescriptor.product_area_offset_actual;
     readEEPROM(eepromI2CAddr, eepromAddr, (uint8_t *) &prodHeader, sizeof(prod_hdr_t));
