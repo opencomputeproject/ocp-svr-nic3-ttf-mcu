@@ -1,7 +1,30 @@
 //===================================================================
-// eeprom.cpp 
-// Drivers for simulated EEPROM (in FLASH) and FRU EEPROM.
+// @file    eeprom.cpp
+// @author  Rick Lewis
+// @version V1.0
+// @date    2025-06-10 (refresh for TTF DSFF)
+// @brief   Drivers for simulated EEPROM (in FLASH) and FRU EEPROM.
+//
+// This file implements EEPROM-related functionality for the OCP NIC 3.0
+// DSFF Thermal Test Fixture (TTF). It supports both simulated EEPROM
+// stored in on-board flash and physical FRU EEPROMs accessed via I2C.
+//
+// Features:
+//  - Simulated EEPROM read/write using the FlashAsEEPROM_SAMD library
+//  - FRU EEPROM parsing, including support for:
+//      - Common Header
+//      - Board Info Area
+//      - Type-Length-Value (TLV) field extraction
+//      - 6-bit ASCII decoding as per IPMI FRU spec Appendix B
+//  - CLI command support to display or dump EEPROM contents
+//  - Validation and debug support for EEPROM data regions
+//
+// The FRU EEPROMs may exhibit encoding variations across vendor cards,
+// and special handling is included for invalid or malformed encodings.
+//
+// NOTE: Product and Multirecord areas are not currently supported.
 //===================================================================
+
 #include <Arduino.h>
 #include "main.hpp"
 #include <Wire.h>
@@ -15,7 +38,7 @@
 //#define EEPROM_DEBUG 1
 
 extern const uint16_t   static_pin_count;
-extern char             *tokens[];
+extern char             *tokens[];					// CLI token stack
 extern uint8_t          currentSlot;                // cardinal numbering 1 or 2
 
 static char             outBfr[OUTBFR_SIZE];
@@ -38,11 +61,33 @@ board_hdr_t             boardHeader;
 prod_hdr_t              prodHeader;
 eeprom_desc_t           EEPROMDescriptor;
 
+/**
+ * @brief 6-bit ASCII character set as defined by IPMI FRU Specification (Appendix B).
+ *
+ * This table maps 6-bit values (0x00 through 0x3F) to ASCII characters for use in
+ * FRU fields marked as Type 2 (6-bit ASCII encoded). Each character is encoded using
+ * only 6 bits, allowing 4 characters to be packed into 3 bytes.
+ *
+ * The encoding order and character set are fixed and do not include lowercase letters.
+ * Characters outside this set must not be used in 6-bit encoded fields.
+ *
+ * Index ranges and their corresponding characters:
+ *   0x00 - 0x0F :  ' ' (space) through '/' (0x20 to 0x2F)
+ *   0x10 - 0x1F :  '0' through '?' (0x30 to 0x3F)
+ *   0x20 - 0x2F :  '@' through 'O' (0x40 to 0x4F)
+ *   0x30 - 0x3F :  'P' through '_' (0x50 to 0x5F)
+ *
+ * @warning This mapping must be used for decoding and validating 6-bit ASCII FRU fields.
+ * 
+ * @ref		https://www.intel.com/content/dam/www/public/us/en/documents/specification-updates/ipmi-platform-mgt-fru-info-storage-def-v1-0-rev-1-3-spec-update.pdf
+ */
 const char sixBitASCII[65] =
-    " !\"#$%&'()*+,-./" 			// 0x20 - 0x2F (space to slash)
-    "0123456789:;<=>?" 				// 0x30 - 0x3F (0 to question mark)
-    "@ABCDEFGHIJKLMNOPQRSTUVWXYZ" 	// 0x40 - 0x5A (@ to Z)
-    "[\\]^_"; 						// 0x5B - 0x5F ([ to underscore)
+//      characters                        index         description
+//  --------------------               -----------  -------------------
+    " !\"#$%&'()*+,-./" 			// 0x00 - 0x0F (space to /) [note: string is 1 longer due to escape \ on quote]
+    "0123456789:;<=>?" 				// 0x10 - 0x1F (0 to question mark)
+    "@ABCDEFGHIJKLMNO"				// 0x20 - 0x2F (@ to Oh)
+	"PQRSTUVWXYZ[\\]^_";			// 0x30 - 0x3F (P to underscore) [note: string is 1 longer due to escape \ on backslash]
 
 //===================================================================
 //                      EEPROM/NVM Stuff
@@ -82,11 +127,6 @@ void readEEPROM(uint8_t i2cAddr, uint32_t eeaddress, uint8_t *dest, uint16_t len
   }
 }
 
-// --------------------------------------------
-// writeEEPROMPage() - write a 'page' to the
-// FRU EEPROM. NOTE: Not in use, here in case.
-// NOTE: Not tested! Should work, hahah.
-// --------------------------------------------
 /**
   * @name   writeEEPROMPage
   * @brief  write page of data to FRU EEPROM
@@ -109,9 +149,6 @@ void writeEEPROMPage(uint8_t i2cAddr, long eeAddress, byte *buffer)
   Wire.endTransmission();                 //Send stop condition
 }
 
-// --------------------------------------------
-// unpack6bitASCII()
-// --------------------------------------------
 /**
   * @name   unpack6bitASCII
   * @brief  unpack into 8-bit ASCII
@@ -120,35 +157,6 @@ void writeEEPROMPage(uint8_t i2cAddr, long eeAddress, byte *buffer)
   * @param  bytes pointer to packed data
   * @retval None
   */
-
- #if 0
- // this appears to be wrong see issue #33
-void unpack6bitASCII(char *s, uint8_t field_length, uint8_t *bytes)
-{
-    uint8_t         temp;
-    uint16_t        field_offset = 0;
-
-    while ( field_length > 0 )
-    {
-        temp = bytes[field_offset] & 0x3F;
-        *s++ = sixBitASCII[temp];
-
-        temp = bytes[field_offset + 1] << 2 | (bytes[field_offset] >> 6);
-        *s++ = sixBitASCII[temp];
-
-        temp = (bytes[field_offset + 1] >> 4) | (bytes[field_offset + 2] & 3);
-        *s++ = sixBitASCII[temp];
-
-        *s++ = sixBitASCII[bytes[field_offset + 2] >> 2];
-
-        field_length -= 3;
-        field_offset += 3;
-    }
-
-    *s = 0;
-}
-#else
-
 void unpack6bitASCII(char *s, uint8_t field_length, uint8_t *bytes)
 {
     uint8_t         val_6bit;
@@ -160,7 +168,7 @@ void unpack6bitASCII(char *s, uint8_t field_length, uint8_t *bytes)
     // Each iteration processes a block of 3 bytes to get 4 characters.
     while (chars_processed < field_length)
     {
-        // Character 0: Bits 5-0 of current byte (bytes[byte_offset])
+        // Character 1: Bits 5-0 of current byte (bytes[byte_offset])
         val_6bit = bytes[byte_offset];
 		val_6bit &= 0x3F;
         c = sixBitASCII[val_6bit];
@@ -168,7 +176,7 @@ void unpack6bitASCII(char *s, uint8_t field_length, uint8_t *bytes)
         chars_processed++;
         if (chars_processed >= field_length) break; // Break if we've processed all required characters
 
-        // Character 1: Bits 7-6 of current byte (bytes[byte_offset])
+        // Character 2: Bits 7-6 of current byte (bytes[byte_offset])
         //              AND Bits 3-0 of next byte (bytes[byte_offset + 1])
         val_6bit = ((bytes[byte_offset] >> 6) & 0x03) | ((bytes[byte_offset + 1] & 0x0F) << 2);
         c = sixBitASCII[val_6bit];
@@ -176,7 +184,7 @@ void unpack6bitASCII(char *s, uint8_t field_length, uint8_t *bytes)
         chars_processed++;
         if (chars_processed >= field_length) break;
 
-        // Character 2: Bits 7-4 of next byte (bytes[byte_offset + 1])
+        // Character 3: Bits 7-4 of next byte (bytes[byte_offset + 1])
         //              AND Bits 1-0 of third byte (bytes[byte_offset + 2])
         val_6bit = ((bytes[byte_offset + 1] >> 4) & 0x0F) | ((bytes[byte_offset + 2] & 0x03) << 4);
         c = sixBitASCII[val_6bit];
@@ -184,7 +192,7 @@ void unpack6bitASCII(char *s, uint8_t field_length, uint8_t *bytes)
         chars_processed++;
         if (chars_processed >= field_length) break;
 
-        // Character 3: Bits 7-2 of third byte (bytes[byte_offset + 2])
+        // Character 4: Bits 7-2 of third byte (bytes[byte_offset + 2])
         val_6bit = (bytes[byte_offset + 2] >> 2) & 0x3F;
         c = sixBitASCII[val_6bit];
 		*s++ = c;
@@ -197,17 +205,28 @@ void unpack6bitASCII(char *s, uint8_t field_length, uint8_t *bytes)
 
     *s = 0; // Null-terminate the string
 }
-#endif
 
-// --------------------------------------------
-// extractField() - extract next field in an
-// EEPROM area
-//
-// Uses data in EEPROMBuffer at field_offset
-// which is the type/length byte of the first
-// field, then extracts/decodes the data into
-// the char field pointed to by t.
-// --------------------------------------------
+/**
+ * @name    extractField
+ * @brief   Extracts and decodes a single TLV field from EEPROM buffer.
+ *
+ * This function interprets the field type and length from the FRU-formatted
+ * EEPROM data (starting at the provided offset) and decodes the field
+ * into a null-terminated string. Supported field types include:
+ *   - Type 1: BCD plus (per IPMI 13.1)
+ *   - Type 2: 6-bit ASCII encoded
+ *   - Type 3: Standard 8-bit ASCII
+ *
+ * The function attempts to detect malformed fields or corrupted TLV headers.
+ * It reports any anomalies via the output buffer as human-readable errors.
+ *
+ * @param[out] t              Pointer to char buffer to store decoded string
+ * @param[in]  field_offset   Offset into EEPROMBuffer where the TLV field begins
+ * @return     Updated offset to next field, or 0xFFFF if end-of-fields marker (0xC1) was hit.
+ *
+ * @note Relies on global EEPROMBuffer[] for data source.
+ * @note On error or unknown type, descriptive error messages are written to `t`.
+ */
 uint16_t extractField(char *t, uint16_t field_offset)
 {
     uint8_t             field_type = GET_TYPE(EEPROMBuffer[field_offset]);
@@ -245,6 +264,7 @@ uint16_t extractField(char *t, uint16_t field_offset)
 
 		unpack6bitASCII(t, field_length, &EEPROMBuffer[field_offset]);
 
+		// check if the decoded ASCII looks like proper ASCII (8-bit)
 		bool decoded_looks_ascii = true;
 		for (uint8_t i = 0; t[i]; i++) {
 			if ((unsigned char)t[i] < 0x20 || (unsigned char)t[i] > 0x7E) {
@@ -309,25 +329,81 @@ uint16_t extractField(char *t, uint16_t field_offset)
         }
     }
 
-	uint8_t next = EEPROMBuffer[field_offset + field_length];
-	if ((next & 0xC0) == 0xC0 && next != 0xC1) {
-		// Looks like the start of a TLV header (0xC0–0xCF), but not the end-of-fields marker
-		// That's expected, so do nothing here — just info/debug if needed
-	} else if (next != 0x00 && next != 0xC1) {
-		// Unexpected byte — not TLV, not padding, not end marker
-		strcpy(t, "[ERROR: Unexpected byte, structure corrupted]");
-		return field_offset + field_length;
+	// look ahead at the next possible TLV header if there is still valid data 
+	// in the board area buffer.  note: will fail if invalid data
+	if ( (field_length + field_offset) < EEPROMDescriptor.board_area_length )
+	{
+#ifdef EEPROM_DEBUG
+		sprintf(tempStr, "Next TLV header byte is 0x%02X at offset %u", next, field_offset + field_length);
+		terminalOut(tempStr);
+#endif
+
+		uint8_t next = EEPROMBuffer[field_offset + field_length];
+		if ((next & 0xC0) == 0xC0 && next != 0xC1) 
+		{
+			// Looks like the start of a TLV header (0xC0–0xCF), but not the end-of-fields marker
+			// That's expected, so do nothing here — just info/debug if needed
+		} 
+		else if (next != 0x00 && next != 0xC1) 
+		{
+			// Unexpected byte — not TLV, not padding, not end marker
+			strcpy(t, "[ERROR: Unexpected byte, structure corrupted]");
+			return field_offset + field_length;
+		}
 	}
 
     // adjust field offset for caller past field just processed
     return(field_offset + field_length);
 }
 
-// --------------------------------------------
-// eepromCmd() - 'eeprom' command works on FRU
-// EEPROM only; simulated EEPROM is called 
-// FLASH to user and accessible in xdebug cmd
-// --------------------------------------------
+fru_format_t detect_fru_format(const uint8_t *eepromBoardArea, size_t len) 
+{
+    if (!eepromBoardArea || len < 8) 
+        return FRU_FORMAT_UNKNOWN;
+
+    uint8_t 		formatVers = eepromBoardArea[0];
+	uint8_t 		mfg_typeLen = eepromBoardArea[6];
+	const uint8_t 	*mfg_val = &eepromBoardArea[7];
+
+    // Check for Dell format: version 0 and packed "DELL" at offset+6
+	// NOTE: The packed "DELL" does not conform to IPMI spec
+	if (formatVers == FRU_FORMAT_VERSION_EXPECTED && mfg_typeLen == DELL_BOARD_MANUFACTURER_TL &&
+		mfg_val[0] == 0x64 && mfg_val[1] == 0xC9 && mfg_val[2] == 0xB2) 
+	{
+		return FRU_FORMAT_DELL;
+	}
+
+    if ((formatVers & 0x0F) != FRU_FORMAT_VERSION_EXPECTED)
+        return FRU_FORMAT_UNKNOWN;
+
+
+    // if ((field_type & 0xC0) != 0xC0)
+    //     return FRU_MALFORMED;
+
+    return FRU_FORMAT_IPMI;
+}
+
+
+
+/**
+ * @name	eepromCmd
+ * @brief  	Handle 'eeprom' CLI command for FRU EEPROM operations.
+ *
+ * Supports the following subcommands:
+ *   - `eeprom show` : Reads and displays the FRU EEPROM fields including
+ *     common header and board area fields (Manufacturer, Product Name, etc).
+ *   - `eeprom dump <offset> <length>` : Dumps raw EEPROM content from a given offset.
+ *
+ * The function also handles slot-based I2C address selection, validates card presence,
+ * and parses various EEPROM structures according to the IPMI FRU specification.
+ *
+ * @param arg Number of arguments passed to the command (from CLI).
+ * @return 0 on success, 1 on error (invalid command or hardware issue).
+ *
+ * @note Assumes EEPROM contents conform (at least loosely) to FRU spec.
+ *       Malformed fields are reported with helpful diagnostic output.
+ * @todo Refactor to reduce this function's length
+ */
 int eepromCmd(int arg)
 {
     uint16_t          eepromAddr = 0;
@@ -340,7 +416,7 @@ int eepromCmd(int arg)
     if ( isCardPresent(currentSlot) == false )
     {
         sprintf(outBfr, "NIC card is not present in selected slot %u; cannot query FRU EEPROM", currentSlot);
-        terminalOut(outBfr);
+        SHOW();
         return(1);
     }
 
@@ -405,6 +481,8 @@ int eepromCmd(int arg)
         showCommandHelp(tokens[0]);
         return(1);
     }
+
+	// get here means we are doing the show command
 
     // the first byte in the EEPROM should be a 1 which is the format version
     readEEPROM(eepromI2CAddr, 0, EEPROMBuffer, 1);
@@ -481,6 +559,15 @@ int eepromCmd(int arg)
 	eepromAddr = EEPROMDescriptor.board_area_offset_actual;
 	readEEPROM(eepromI2CAddr, eepromAddr, EEPROMBuffer, EEPROMDescriptor.board_area_length);
 
+	fru_format_t fmt = detect_fru_format(EEPROMBuffer, EEPROMDescriptor.board_area_length);
+	switch (fmt) 
+	{
+		case FRU_FORMAT_DELL: terminalOut("Detected Dell-specific FRU\n"); break;
+		case FRU_FORMAT_IPMI: terminalOut("Detected generic IPMI FRU\n"); break;
+		default:              terminalOut("Unknown or invalid FRU format\n"); break;
+	}
+
+
 #ifdef EEPROM_DEBUG
 	terminalOut("Board area:\n");
     dumpMem((unsigned char *) EEPROMBuffer, EEPROMDescriptor.board_area_length);
@@ -545,10 +632,15 @@ int eepromCmd(int arg)
     return(0);
 }
 
-// --------------------------------------------
-// EEPROM_Save() - write EEPROM structure to
-// the simulated EEPROM
-// --------------------------------------------
+/**
+ * @name    EEPROM_Save
+ * @brief   Writes the current EEPROMData structure to simulated EEPROM (FLASH).
+ *
+ * This function serializes the EEPROMData structure byte-by-byte and writes
+ * it to non-volatile storage using the FlashAsEEPROM library.
+ *
+ * @note    Must be followed by a commit to persist data.
+ */
 void EEPROM_Save(void)
 {
     uint8_t         *p = (uint8_t *) &EEPROMData;
@@ -562,10 +654,13 @@ void EEPROM_Save(void)
     EEPROM.commit();
 }
 
-// --------------------------------------------
-// EEPROM_Read() - Read struct from simulated
-// EEPROM
-// --------------------------------------------
+/**
+ * @name    EEPROM_Read
+ * @brief   Loads EEPROMData structure from simulated EEPROM (FLASH).
+ *
+ * This function reads the simulated EEPROM contents into EEPROMData,
+ * restoring saved configuration or operational state.
+ */
 void EEPROM_Read(void)
 {
     uint8_t         *p = (uint8_t *) &EEPROMData;
@@ -577,9 +672,15 @@ void EEPROM_Read(void)
     }
 }
 
-// --------------------------------------------
-// EEPROM_Defaults() - Set defaults in struct
-// --------------------------------------------
+/**
+ * @name    EEPROM_Defaults
+ * @brief   Initializes EEPROMData structure with factory defaults.
+ *
+ * This function sets default values for key EEPROM fields such as signature,
+ * status delay, and power sequence delay. Use this if no valid EEPROM data is found.
+ *
+ * @note    Additional fields may need to be set manually or added later.
+ */
 void EEPROM_Defaults(void)
 {
     EEPROMData.sig = EEPROM_signature;
@@ -589,12 +690,18 @@ void EEPROM_Defaults(void)
     // TODO add other fields
 }
 
-// --------------------------------------------
-// EEPROM_InitLocal() - Initialize EEPROM & Data
-//
-// Returns false if no error, else true
-// NOTE: For simulated EEPROM, not FRU EEPROM
-// --------------------------------------------
+/**
+ * @name    EEPROM_InitLocal
+ * @brief   Initializes EEPROMData from storage or resets to defaults if signature mismatch.
+ *
+ * Reads the simulated EEPROM and checks for a valid signature. If the signature is missing
+ * or incorrect, default settings are applied and stored. Returns whether recovery was needed.
+ *
+ * @retval  true    EEPROM was invalid; defaults loaded and written
+ * @retval  false   EEPROM data was valid and loaded successfully
+ *
+ * @note    This only applies to simulated EEPROM (FLASH), not external FRU EEPROM.
+ */
 bool EEPROM_InitLocal(void)
 {
     bool          rc = false;

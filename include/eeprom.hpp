@@ -57,6 +57,24 @@ typedef struct {
   uint16_t        multirecord_area_offset_actual;
 } eeprom_desc_t;
 
+// These constants are from IPMI FRU Format spec and Dell extensions
+#define FRU_COMMON_HEADER_OFFSET       0x00
+#define FRU_BOARD_AREA_OFFSET_INDEX    0x03  // Byte 3 of Common Header
+#define FRU_FORMAT_VERSION_EXPECTED    0x01
+#define DELL_BOARD_MANUFACTURER_TL     0x83  // 6-bit ASCII, length 3
+#define DELL_SERIAL_TL                 0xCE  // 8-bit ASCII, length 14
+#define DELL_PART_TL                   0xC9  // 8-bit ASCII, length 9
+#define DELL_FRU_FILE_ID_TL            0x01  // 1-byte custom ID
+#define DELL_ESN_TL                    0xD2  // 8-bit ASCII, length 18
+#define DELL_END_OF_FIELDS             0xC1
+
+typedef enum {
+    FRU_FORMAT_UNKNOWN = 0,
+	FRU_MALFORMED,
+    FRU_FORMAT_DELL,
+    FRU_FORMAT_IPMI
+} fru_format_t;
+
 // see section 13 TYPE/LENGTH BYTE FORMAT
 #define TYPE_LENGTH_MASK        0x3F
 #define GET_TYPE(x)             (x >> 6)
