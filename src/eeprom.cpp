@@ -234,7 +234,7 @@ uint16_t extractField(char *t, uint16_t field_offset)
     uint8_t             temp;
 
 	if (EEPROMBuffer[field_offset] == 0xC1)
-    	return 0xFFFF;  // End-of-fields marker hit
+    	return FRU_INVALID_NEXT;  // End-of-fields marker hit
 
     field_offset++;
 
@@ -333,12 +333,13 @@ uint16_t extractField(char *t, uint16_t field_offset)
 	// in the board area buffer.  note: will fail if invalid data
 	if ( (field_length + field_offset) < EEPROMDescriptor.board_area_length )
 	{
+		uint8_t next = EEPROMBuffer[field_offset + field_length];
+
 #ifdef EEPROM_DEBUG
-		sprintf(tempStr, "Next TLV header byte is 0x%02X at offset %u", next, field_offset + field_length);
-		terminalOut(tempStr);
+		sprintf(outBfr, "Next TLV header byte is 0x%02X at offset %u", next, field_offset + field_length);
+		terminalOut(outBfr);
 #endif
 
-		uint8_t next = EEPROMBuffer[field_offset + field_length];
 		if ((next & 0xC0) == 0xC0 && next != 0xC1) 
 		{
 			// Looks like the start of a TLV header (0xC0–0xCF), but not the end-of-fields marker
@@ -348,7 +349,7 @@ uint16_t extractField(char *t, uint16_t field_offset)
 		{
 			// Unexpected byte — not TLV, not padding, not end marker
 			strcpy(t, "[ERROR: Unexpected byte, structure corrupted]");
-			return field_offset + field_length;
+			return FRU_INVALID_NEXT;
 		}
 	}
 
@@ -356,18 +357,35 @@ uint16_t extractField(char *t, uint16_t field_offset)
     return(field_offset + field_length);
 }
 
-fru_format_t detect_fru_format(const uint8_t *eepromBoardArea, size_t len) 
+/**
+ * @brief Detects the format of a FRU (Field Replaceable Unit) Board Info Area.
+ *
+ * This function inspects a raw EEPROM buffer representing the Board Info Area
+ * of a FRU and attempts to determine whether it conforms to the standard IPMI 
+ * format or a Dell-specific variant. Detection is based on format version and 
+ * manufacturer TLV encoding.
+ *
+ * @param eepromBoardArea Pointer to the EEPROM buffer containing the Board Info Area.
+ * @param len             Length of the EEPROM buffer.
+ *
+ * @return fru_format_t   Enum indicating the detected FRU format:
+ *                        - FRU_FORMAT_DELL for Dell-specific FRU structure
+ *                        - FRU_FORMAT_IPMI for standard IPMI format
+ *                        - FRU_FORMAT_UNKNOWN if format cannot be identified
+ *                        - FRU_INV_ARG if input arguments are invalid
+ */
+static fru_format_t detect_fru_format(const uint8_t *eepromBoardArea, size_t len) 
 {
     if (!eepromBoardArea || len < 8) 
-        return FRU_FORMAT_UNKNOWN;
+        return FRU_INV_ARG;
 
     uint8_t 		formatVers = eepromBoardArea[0];
 	uint8_t 		mfg_typeLen = eepromBoardArea[6];
 	const uint8_t 	*mfg_val = &eepromBoardArea[7];
 
-    // Check for Dell format: version 0 and packed "DELL" at offset+6
 	// NOTE: The packed "DELL" does not conform to IPMI spec
-	if (formatVers == FRU_FORMAT_VERSION_EXPECTED && mfg_typeLen == DELL_BOARD_MANUFACTURER_TL &&
+	if (formatVers == FRU_FORMAT_VERSION_EXPECTED && 
+		mfg_typeLen == DELL_BOARD_MANUFACTURER_TL &&
 		mfg_val[0] == 0x64 && mfg_val[1] == 0xC9 && mfg_val[2] == 0xB2) 
 	{
 		return FRU_FORMAT_DELL;
@@ -376,14 +394,16 @@ fru_format_t detect_fru_format(const uint8_t *eepromBoardArea, size_t len)
     if ((formatVers & 0x0F) != FRU_FORMAT_VERSION_EXPECTED)
         return FRU_FORMAT_UNKNOWN;
 
-
-    // if ((field_type & 0xC0) != 0xC0)
-    //     return FRU_MALFORMED;
-
     return FRU_FORMAT_IPMI;
 }
 
-
+void trimTrailingSpaces(char *s) 
+{
+	int i = strlen(s) - 1;
+	while (i >= 0 && s[i] == ' ') {
+		s[i--] = '\0';
+	}
+}
 
 /**
  * @name	eepromCmd
@@ -559,75 +579,128 @@ int eepromCmd(int arg)
 	eepromAddr = EEPROMDescriptor.board_area_offset_actual;
 	readEEPROM(eepromI2CAddr, eepromAddr, EEPROMBuffer, EEPROMDescriptor.board_area_length);
 
-	fru_format_t fmt = detect_fru_format(EEPROMBuffer, EEPROMDescriptor.board_area_length);
-	switch (fmt) 
+	fru_format_t fru_fmt = detect_fru_format(EEPROMBuffer, EEPROMDescriptor.board_area_length);
+	const char		*s = "Unknown or invalid";
+
+	switch (fru_fmt) 
 	{
-		case FRU_FORMAT_DELL: terminalOut("Detected Dell-specific FRU\n"); break;
-		case FRU_FORMAT_IPMI: terminalOut("Detected generic IPMI FRU\n"); break;
-		default:              terminalOut("Unknown or invalid FRU format\n"); break;
+		case FRU_FORMAT_DELL: 
+			s = "Dell-specific";
+			break;
+		case FRU_FORMAT_IPMI: 
+			s = "Generic IPMI"; 
+			break;
+		default:
+			break;
 	}
 
+	sprintf(outBfr, "FRU Format:      %s", s);
+	SHOW();
 
 #ifdef EEPROM_DEBUG
 	terminalOut("Board area:\n");
     dumpMem((unsigned char *) EEPROMBuffer, EEPROMDescriptor.board_area_length);
 #endif
 
-	field_offset = extractField(tempStr, 6);
-	if (field_offset == 0xFFFF) return 0;
+	if (fru_fmt == FRU_FORMAT_DELL)
+	{
+		// this is packed which we partially used to detect DELL encoded FRU
+		terminalOut("Manufacturer:    DELL (decoded)");
 
-	sprintf(outBfr, "Manufacturer:    %s", tempStr);
-	SHOW();
+		strncpy(tempStr, (char *) &EEPROMBuffer[0x000B], 32);  // Board Product Name
+		tempStr[32] = '\0';
+		trimTrailingSpaces(tempStr); 
+		sprintf(outBfr, "Product Name:    %s", tempStr);
+		SHOW();
 
-    // extract the next field: product name
-    field_offset = extractField(tempStr, field_offset);
-	if (field_offset == 0xFFFF) return 0;
-    sprintf(outBfr, "Product Name:    %s", tempStr);
-    SHOW();
+		strncpy(tempStr, (char *) &EEPROMBuffer[0x002C], 14);  // Serial Number
+		tempStr[14] = '\0';
+		sprintf(outBfr, "Serial Number:   %s", tempStr);
+		SHOW();
 
-    // extract the next field: serial number
-    field_offset = extractField(tempStr, field_offset);
-	if (field_offset == 0xFFFF) return 0;
-    sprintf(outBfr, "Serial Number:   %s", tempStr);
-    SHOW();
+		strncpy(tempStr, (char *) &EEPROMBuffer[0x003B], 9);   // Part Number
+		tempStr[9] = '\0';
+		sprintf(outBfr, "Part Number:     %s", tempStr);
+		SHOW();
 
-    // extract the next field: part #
-    field_offset = extractField(tempStr, field_offset);
-	if (field_offset == 0xFFFF) return 0;
-    sprintf(outBfr, "Part Number:     %s", tempStr);
-    SHOW();
+		sprintf(outBfr, "FRU File ID:     0x%02X", EEPROMBuffer[0x0045]);
+		SHOW();
 
-    // FRU File ID
-    field_offset = extractField(tempStr, field_offset);
-	if (field_offset == 0xFFFF) return 0;
-    sprintf(outBfr, "FRU File ID:     %s", tempStr);
-    SHOW();
+		// Check for ESN TLV header (oxD2 = ASCII, len=18) no other format
+		// is supported because this is how it is shown in Dell internal
+		// spec 5.4 Board Area tables
+		if (EEPROMBuffer[0x0046] == 0xD2) 
+		{
+			strncpy(tempStr, (char *) &EEPROMBuffer[0x0047], 18);
+			tempStr[18] = '\0';
+			sprintf(outBfr, "ESN:             %s", tempStr);
+		}
+		else
+		{
+			sprintf(outBfr, "ESN:             [Not present]");
+		}
 
-    // NOTE: Custom product info area fields are NOT processed
-    // nor is the check for the 0xC1 terminator checked
+		// display one of the ESN options
+		SHOW();
+	}
+	else
+	{
+		field_offset = 6;
+		field_offset = extractField(tempStr, field_offset);
+		if (field_offset == FRU_INVALID_NEXT) 
+		{
+			sprintf(outBfr, "ERROR: premature EOF found in FRU at offset %u", field_offset);
+			SHOW();
+			return 1;
+		}
 
-#if 0
-// See GitHub TTF (SFF) Issue #4 (Need a decision on FRU EEPROM 'other areas'
-    // read the product area header
-    eepromAddr = EEPROMDescriptor.product_area_offset_actual;
-    readEEPROM(eepromI2CAddr, eepromAddr, (uint8_t *) &prodHeader, sizeof(prod_hdr_t));
-    eepromAddr += sizeof(prod_hdr_t);
-    dumpMem((uint8_t *) &prodHeader, sizeof(prod_hdr_t));
+		sprintf(outBfr, "Manufacturer:    %s", tempStr);
+		SHOW();
 
-    terminalOut("--- PRODUCT AREA DATA");
-    sprintf(outBfr, "Format version %d", prodHeader.format_vers & 0xF);
-    SHOW();
+		// extract the next field: product name
+		field_offset = extractField(tempStr, field_offset);
+		if (field_offset == FRU_INVALID_NEXT) 
+		{
+			sprintf(outBfr, "ERROR: premature EOF found in FRU at offset %u", field_offset);
+			SHOW();
+			return 1;
+		}
+		sprintf(outBfr, "Product Name:    %s", tempStr);
+		SHOW();
 
-    sprintf(outBfr, "Language Code: %02X", prodHeader.language);
-    SHOW();
+		// extract the next field: serial number
+		field_offset = extractField(tempStr, field_offset);
+		if (field_offset == FRU_INVALID_NEXT) 
+		{
+			sprintf(outBfr, "ERROR: premature EOF found in FRU at offset %u", field_offset);
+			SHOW();
+			return 1;
+		}
+		sprintf(outBfr, "Serial Number:   %s", tempStr);
+		SHOW();
 
-    uint16_t        length = prodHeader.prod_area_length * 8;
-    sprintf(outBfr, "Prod Area Size:%d", length);
-    SHOW();
+		// extract the next field: part #
+		field_offset = extractField(tempStr, field_offset);
+		if (field_offset == FRU_INVALID_NEXT )
+		{
+			sprintf(outBfr, "ERROR: premature EOF found in FRU at offset %u", field_offset);
+			SHOW();
+			return 1;
+		}
+		sprintf(outBfr, "Part Number:     %s", tempStr);
+		SHOW();
 
-    readEEPROM(eepromI2CAddr, eepromAddr, EEPROMBuffer, length);
-    dumpMem(EEPROMBuffer, length);
-#endif // 0
+		// FRU File ID
+		field_offset = extractField(tempStr, field_offset);
+		if (field_offset == FRU_INVALID_NEXT) 
+		{
+			sprintf(outBfr, "ERROR: premature EOF found in FRU at offset %u", field_offset);
+			SHOW();
+			return 1;
+		}
+		sprintf(outBfr, "FRU File ID:     %s", tempStr);
+		SHOW();
+	}
 
     return(0);
 }

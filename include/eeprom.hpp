@@ -68,8 +68,11 @@ typedef struct {
 #define DELL_ESN_TL                    0xD2  // 8-bit ASCII, length 18
 #define DELL_END_OF_FIELDS             0xC1
 
+#define FRU_INVALID_NEXT				(0xffff)
+
 typedef enum {
     FRU_FORMAT_UNKNOWN = 0,
+	FRU_INV_ARG,
 	FRU_MALFORMED,
     FRU_FORMAT_DELL,
     FRU_FORMAT_IPMI
