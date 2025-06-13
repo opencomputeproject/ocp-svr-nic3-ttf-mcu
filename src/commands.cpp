@@ -12,6 +12,7 @@
 #include "commands.hpp"
 #include <math.h>
 #include <Wire.h>
+#include <limits.h>
 
 extern char                 *tokens[];
 extern EEPROM_data_t        EEPROMData;
@@ -81,7 +82,7 @@ void debug_scan(void);
 
 // row 11
   {               PWRBRK_N, INPUT,           ACT_LO, "PWRBRK_N"},
-  {            PWRBRK_OCP2, INPUT,           ACT_LO, "PWRBRK_OCP2_N"},    
+  {          PWRBRK_OCP2_N, INPUT,           ACT_LO, "PWRBRK_OCP2_N"},    
 
 // row 12 PCIE reset signals (outputs)
   {                PERST0_N, INPUT,          ACT_LO, "PERST0_N"},
@@ -372,8 +373,8 @@ int pinCmd(int arg)
 
     terminalOut( " ");
 
-    terminalOut( " #           Pin Name   D/S              #        Pin Name      D/S ");
-    terminalOut( "-------------------------------------------------------------------- ");
+    terminalOut( " #           Pin Name   D/S         #        Pin Name      D/S ");
+    terminalOut( "--------------------------------------------------------------- ");
 
 	readAllPins();
 	
@@ -396,7 +397,7 @@ int pinCmd(int arg)
       }
       else
       {
-          sprintf(outBfr, "%2d %20s %c %d\t\t%2d %20s %c %d ", 
+          sprintf(outBfr, "%2d %20s %c %d        %2d %20s %c %d ", 
                   staticPins[index].pinNo, staticPins[index].name, 
                   getPinChar(index), readPin(staticPins[index].pinNo),
                   staticPins[index+1].pinNo, staticPins[index+1].name, 
@@ -409,7 +410,7 @@ int pinCmd(int arg)
       // insert a blank line after every group of 4 to make screen easier to read
       if ( ++line_count > 4 )
       {
-        terminalOut( " ");
+        terminalOut("\r\n");
         line_count = 1;
       }
     }
@@ -454,6 +455,8 @@ void readAllPins(void)
     }
 }
 
+#define STATUS_ROW_1		3
+
 /**
   * @name   statusCmd
   * @brief  display status screen
@@ -464,10 +467,13 @@ int statusCmd(int arg)
 {
     uint16_t        count = EEPROMData.status_delay_secs;
     bool            oneShot = (count == 0) ? true : false;
+	bool			slot1 = isCardPresent(1);
+	bool			slot2 = isCardPresent(2);
+	uint8_t			row = STATUS_ROW_1;
 
-    if ( isCardPresent(currentSlot) == false )
+    if ( slot1 == false && slot2 == false )
     {
-        sprintf(outBfr, "NIC card not present in selected slot %u; no power info available", currentSlot);
+        sprintf(outBfr, "NIC card snot present; no power info available", currentSlot);
         terminalOut(outBfr);
         return(1);
     }
@@ -477,84 +483,117 @@ int statusCmd(int arg)
         readAllPins();
 
         CLR_SCREEN();
-        CURSOR(1, 24);
+        CURSOR(1, 30);
         displayLine((char *) "TTF DSFF Status Display");
 
-        CURSOR(3,1);
-        sprintf(outBfr, "TEMP WARN         %d", readPin(TEMP_WARN));
+		row = STATUS_ROW_1;
+
+		// LEFT COL
+		// --------------------------------------------------------------
+        CURSOR(row++,1);
+        sprintf(outBfr, "TEMP WARN           %d", readPin(TEMP_WARN));
         displayLine(outBfr);
 
-        CURSOR(3,57);
-        sprintf(outBfr, "P1_LINK_A_N      %u", readPin(SCAN_IN_OCP2));
+		CURSOR(row++,1);
+        sprintf(outBfr, "TEMP CRIT           %u", readPin(TEMP_CRIT));
         displayLine(outBfr);
 
-        CURSOR(4,1);
-        sprintf(outBfr, "TEMP CRIT         %u", readPin(TEMP_CRIT));
+        CURSOR(row++,1);
+        sprintf(outBfr, "FAN ON AUX          %u", readPin(FAN_ON_AUX));
         displayLine(outBfr);
 
-        CURSOR(4,56);
-        sprintf(outBfr, "PRSNTB [3:0]   %u%u%u%u %s", readPin(PRSNTB3_N), readPin(PRSNTB2_N), 
-                readPin(PRSNTB1_N), readPin(PRSNTB0_N), isCardPresent(currentSlot) ? "CARD" : "VOID");
+        CURSOR(row++,1);
+		sprintf(outBfr, "NCSI_RST_N          %d", readPin(NCSI_RST_N));
         displayLine(outBfr);
 
-        CURSOR(5,1);
-        sprintf(outBfr, "FAN ON AUX        %u", readPin(FAN_ON_AUX));
+        CURSOR(row++,1);
+		sprintf(outBfr, "NCSI_RST_OCP2_N     %d", readPin(NCSI_RST_OCP2_N));
         displayLine(outBfr);
 
-        CURSOR(5,58);
-        sprintf(outBfr, "ATX_PWR_OK      %u", readPin(ATX_PWR_OK));
-        displayLine(outBfr);
+        CURSOR(row++,1);
+        sprintf(outBfr, "AUX_EN              %d", readPin(AUX_PWR_EN));
+        displayLine(outBfr); 
 
-        CURSOR(6,1);
-        sprintf(outBfr, "SCAN_LD_N         %d", readPin(OCP_SCAN_LD_N));
-        displayLine(outBfr);
+        CURSOR(row++,1);
+        sprintf(outBfr, "MAIN_EN             %d", readPin(MAIN_PWR_EN));
+        displayLine(outBfr); 
 
-        CURSOR(6,54);
-        sprintf(outBfr, "BRD VERS [1:0]     %u%u", readPin(BRD_VER_1), readPin(BRD_VER_0));
-        displayLine(outBfr);
-
-        CURSOR(7,1);
-        sprintf(outBfr, "AUX_EN            %d", readPin(AUX_PWR_EN));
-        displayLine(outBfr);      
-
-        CURSOR(7,60);
-        sprintf(outBfr, "PWRBRK_N      %d", readPin(PWRBRK_N));
-        displayLine(outBfr);
-
-        CURSOR(8,1);
-        sprintf(outBfr, "MAIN_EN           %d", readPin(MAIN_PWR_EN));
+        CURSOR(row++,1);
+        sprintf(outBfr, "AUX_EN_OCP2         %d", readPin(AUX_EN_OCP2));
         displayLine(outBfr);  
 
-        CURSOR(8,62);
-        sprintf(outBfr, "WAKE_N      %d", readPin(WAKE_N));
+        CURSOR(row++,1);
+        sprintf(outBfr, "MAIN_EN_OCP2        %d", readPin(MAIN_EN_OCP2));
         displayLine(outBfr);
 
-        CURSOR(9,1);
-        sprintf(outBfr, "P3_LED_ACT_N      %d", readPin(PRSNTB3_OCP2_N));
-        displayLine(outBfr);  
-
-        CURSOR(9,58);
-        sprintf(outBfr, "P3_LINKA_N      %d", readPin(PRSNTB0_OCP2_N));
+		CURSOR(row++, 1);
+        sprintf(outBfr, "NIC_PWR_GOOD_OCP1   %d", readPin(NIC_PWR_GOOD_OCP1));
         displayLine(outBfr);
 
-        CURSOR(10,1);
-        sprintf(outBfr, "P1_LED_ACT_N      %d", readPin(MAIN_EN_OCP2));
+		// RIGHT COL
+		// --------------------------------------------------------------
+		row = STATUS_ROW_1;
+
+        CURSOR(row++,56);
+        sprintf(outBfr, "PRSNTB1 [3:0]  %u%u%u%u %s", readPin(PRSNTB3_N), readPin(PRSNTB2_N), 
+                readPin(PRSNTB1_N), readPin(PRSNTB0_N), isCardPresent(1) ? "CARD" : "VOID");
         displayLine(outBfr);
 
-        CURSOR(10, 58);
-        sprintf(outBfr, "NCSI_RST_N      %d", readPin(NCSI_RST_N));
+        CURSOR(row++,56);
+        sprintf(outBfr, "PRSNTB2 [3:0]  %u%u%u%u %s", readPin(PRSNTB3_OCP2_N), readPin(PRSNTB2_OCP2_N), 
+                readPin(PRSNTB1_OCP2_N), readPin(PRSNTB0_OCP2_N), isCardPresent(2) ? "CARD" : "VOID");
         displayLine(outBfr);
 
+        CURSOR(row++,56);
+        sprintf(outBfr, "ATX_PWR_OK          %u", readPin(ATX_PWR_OK));
+        displayLine(outBfr);
+
+        CURSOR(row++,56);
+        sprintf(outBfr, "BRD VERS [1:0]      %u%u", readPin(BRD_VER_1), readPin(BRD_VER_0));
+        displayLine(outBfr);
+
+        CURSOR(row++,56);
+        sprintf(outBfr, "PWRBRK_N            %d", readPin(PWRBRK_N));
+        displayLine(outBfr);
+
+        CURSOR(row++,56);
+        sprintf(outBfr, "PWRBRK_OCP2_N       %u", readPin(PWRBRK_OCP2_N));
+        displayLine(outBfr);
+
+        CURSOR(row++,56);
+        sprintf(outBfr, "WAKE_N              %d", readPin(WAKE_N));
+        displayLine(outBfr);
+
+        CURSOR(row++,56);
+        sprintf(outBfr, "PERST0_N            %d", readPin(PERST0_N));
+        displayLine(outBfr);
+
+        CURSOR(row++, 56);
+		if ( slot2 )
+			sprintf(outBfr, "PERST4_OCP2_N       %d", readPin(PERST4_OCP2_N));
+		else
+        	sprintf(outBfr, "PERST4_OCP2_N       %c", '?');
+        displayLine(outBfr);
+
+		CURSOR(row++,56);
+		if ( slot2 )
+			sprintf(outBfr, "NIC_PWR_GOOD_OCP2   %d", readPin(NIC_PWR_GOOD_OCP2));
+		else
+        	sprintf(outBfr, "NIC_PWR_GOOD_OCP2   %c", '?');
+        displayLine(outBfr);
+
+		// if sdelay is 0 exit now
         if ( oneShot )
         {
-            CURSOR(12,1);
-            displayLine((char *) "Status delay 0, set sdelay to nonzero for this screen to loop.");
+            CURSOR(++row,1);
+            terminalOut("\r\nStatus delay 0, set sdelay to nonzero for this screen to loop.");
             return(0);
         }
 
-        CURSOR(24, 22);
+        CURSOR(24, 24);
         displayLine((char *) "Hit any key to exit this display");
 
+		// 1 sec loop checking for user key press - executed sdelay times
         while ( count-- > 0 )
         {
             if ( SerialUSB.available() )
@@ -567,13 +606,15 @@ int statusCmd(int arg)
                     (void) SerialUSB.read();
                 }
 
-                CLR_SCREEN();
+// v1.1.1 leave data on screen upon exit
+//                CLR_SCREEN();
                 return(0);
             }
 
             delay(1000);
         }
 
+		// refresh the 1 sec loop counter
         count = EEPROMData.status_delay_secs;
     }
 
@@ -624,15 +665,57 @@ int8_t getPinIndex(uint8_t pinNo)
   */
 void set_help(void)
 {
-    terminalOut( "FLASH Parameters are:");
-    sprintf(outBfr, "  sdelay <integer> - status display delay in seconds; current: %d", EEPROMData.status_delay_secs);
-    terminalOut(outBfr);
-    sprintf(outBfr, "  pdelay <integer> - power up sequence delay in milliseconds; current: %d", EEPROMData.pwr_seq_delay_msec);
-    terminalOut(outBfr);
-    terminalOut( "'set <parameter> <value>' sets a parameter from list above to value");
-    terminalOut( "  value can be <integer>, <string> or <float> depending on the parameter");
+    terminalOut( "\nFLASH (Simulated EEPROM) Parameters are:");
+    sprintf(outBfr, "  sdelay - status display delay in seconds; current: %u max: %u", EEPROMData.status_delay_secs, SDELAY_MAX);
+    SHOW();
+    sprintf(outBfr, "  pdelay - power up sequence delay in milliseconds; current: %u max: %u", EEPROMData.pwr_seq_delay_msec, PDELAY_MAX);
+	SHOW();
+
+    terminalOut( "\n'set <parameter> <value>' sets a parameter from list above to <value>");
+    terminalOut( "  value must be an integer");
 
     // TODO add more set command help here
+}
+
+/**
+ * @brief Validates that a string represents a valid unsigned integer 
+ *        within the specified maximum value.
+ *
+ * This function checks that the input string is non-null, contains only 
+ * digit characters ('0'–'9'), and converts cleanly to an unsigned integer
+ * without exceeding the given max_value. Leading zeros are allowed.
+ *
+ * @param input       Pointer to null-terminated input string (e.g., tokens[n])
+ * @param max_value   Maximum allowed unsigned integer value
+ * @param out_value   Pointer to store the validated result if successful
+ *
+ * @return true       If the input is a valid unsigned integer ≤ max_value
+ * @return false      If input is null, contains non-digit characters,
+ *                    fails conversion, or exceeds max_value
+ * @note			  Only supports integers; both settings have a max of 120 (2 min)
+ */
+bool validate_unsigned_input(const char *input, unsigned int max_value, unsigned int *out_value)
+{
+    if (!input || !*input)
+        return false;
+
+    // Verify all characters are digits
+    for (const char *p = input; *p; ++p)
+    {
+        if (!isdigit((unsigned char)*p))
+            return false;
+    }
+
+    // Convert to unsigned long
+    char *endptr = NULL;
+    unsigned long val = strtoul(input, &endptr, 10);
+
+    // Sanity check conversion
+    if (*endptr != '\0' || val > max_value || val > UINT_MAX)
+        return false;
+
+    *out_value = (unsigned int) val;
+    return true;
 }
 
 /**
@@ -643,17 +726,18 @@ void set_help(void)
   * @retval 0
   * @note   no args shows help w/current values
   * @note   simulated EEPROM is called FLASH to the user
+  * @note   only integers are supported
   */
 int setCmd(int argCnt)
 {
     char          *parameter = tokens[1];
-    String        valueEntered = tokens[2];
-//    float         fValue;
-    int           iValue;
+    const char	  *valueEntered = tokens[2];
+    unsigned int  iValue;
     bool          isDirty = false;
 
     if ( argCnt == 0 )
     {
+		EEPROM_Dump();
         set_help();
         return(0);
     }
@@ -665,7 +749,13 @@ int setCmd(int argCnt)
 
     if ( strcmp(parameter, "sdelay") == 0 )
     {
-        iValue = valueEntered.toInt();
+        if ( validate_unsigned_input(valueEntered, SDELAY_MAX, &iValue) == false )
+		{
+			sprintf(outBfr, "Invalid entry for 'sdelay' max value is %u", SDELAY_MAX);
+			SHOW();
+			return(1);
+		}
+
         if (EEPROMData.status_delay_secs != iValue )
         {
           isDirty = true;
@@ -674,7 +764,13 @@ int setCmd(int argCnt)
     }
     else if ( strcmp(parameter, "pdelay") == 0 )
     {
-        iValue = valueEntered.toInt();
+        if ( validate_unsigned_input(valueEntered, PDELAY_MAX, &iValue) == false )
+		{
+			sprintf(outBfr, "Invalid entry for 'pdelay' max value is %u", PDELAY_MAX);
+			SHOW();
+			return(1);
+		}
+
         if (EEPROMData.pwr_seq_delay_msec != iValue )
         {
           isDirty = true;
@@ -689,7 +785,15 @@ int setCmd(int argCnt)
     }
 
     if ( isDirty == true )
+	{
         EEPROM_Save();
+		sprintf(outBfr, "Set %s to %s", parameter, valueEntered);
+		SHOW();
+	}
+	else
+	{
+		terminalOut("Value entered matches FLASH contents; no change committed");
+	}
 
     return(0);
 

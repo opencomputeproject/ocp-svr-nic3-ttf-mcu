@@ -60,7 +60,7 @@ cli_entry     cmdTable[CLI_COMMAND_CNT] = {
     {"pins",      pinCmd,   0, "Displays pin names, numbers, direction/state.",   "TTF uses Arduino-style pin numbering, shown in this command."},
     {"power",     pwrCmd,  -1, "Control power to selected NIC 3.0 card.",        "'power <up|down> <main|aux|card>' - or 'power status' "},
     {"read",     readCmd,   1, "Read input pin (Arduino numbering).",            "'read <pin_number>'"},
-    {"set",       setCmd,  -1, "Set FLASH parameter to a value.",                "'set <param> <value>' sets value; or 'set' with no args for help."},
+    {"set",       setCmd,  -1, "Set FLASH parameter to a value.",                "'set <param> <value>' sets value; or 'set' with no args to see settings."},
     {"scan",     scanCmd,  -1, "Scan chain query of selected NIC 3.0 card.",     "add 'col' for output to be in a single column"},
     {"slot",     slotCmd,  -1, "Show or select NIC card slot",                   "no arg = show current slot; 'slot [1-2]' selects slot 1 or 2"},
     {"status", statusCmd,   0, "Displays status of I/O pins etc.",               "This feature is currently in development."},
@@ -172,12 +172,24 @@ void terminalOut(const char *msg)
                 column++;
             }
         }
-        else if (*msg == '\n')
+        else if (*msg == '\n' || *msg == 0 )
         {
             *s = '\0';
-            SerialUSB.println(out);
-            SerialUSB.flush();
-            delay(50);  // conservative delay, can be reduced
+
+			size_t len = strlen(out);
+
+			if ( len )
+			{
+				// Send string directly (no added newline)
+				SerialUSB.write((const uint8_t *) out, len);
+			}
+			
+			// Manually send newline (Unix-style)
+			SerialUSB.write("\r\n", 2);
+
+			// Let the USB stack process output
+			delay(5);           // short delay to prevent buffer choke
+//			SerialUSB.flush();  // ensure buffer is sent (CDC stack dependent)
             s = out;
             column = 0;
         }
@@ -200,10 +212,24 @@ void terminalOut(const char *msg)
     if (s != out)
     {
         *s = '\0';
-        SerialUSB.println(out);
-        SerialUSB.flush();
-        delay(50);
-    }
+        // SerialUSB.println(out);
+        // SerialUSB.flush();
+        // delay(50);
+
+		size_t len = strlen(out);
+
+		// Send string directly (no added newline)
+		SerialUSB.write((const uint8_t *) out, len);
+		
+		// Manually send newline (Unix-style)
+		SerialUSB.write("\r\n", 2);
+
+		// Let the USB stack process output
+		delay(5);           // short delay to prevent buffer choke
+		
+	}
+
+	SerialUSB.flush();  // ensure buffer is sent (CDC stack dependent)
 }
 
 /**

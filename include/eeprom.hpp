@@ -88,6 +88,7 @@ void EEPROM_Save(void);
 void EEPROM_Read(void);
 void EEPROM_Defaults(void);
 bool EEPROM_InitLocal(void);
+void EEPROM_Dump(void);
 void readEEPROM(uint8_t i2cAddr, uint32_t eeaddress, uint8_t *dest, uint16_t length);
 void writeEEPROMPage(uint8_t i2cAddr, long eeAddress, uint8_t *buffer);
 

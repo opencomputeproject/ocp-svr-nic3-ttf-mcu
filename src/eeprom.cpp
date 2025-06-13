@@ -763,6 +763,17 @@ void EEPROM_Defaults(void)
     // TODO add other fields
 }
 
+void EEPROM_Dump(void)
+{
+    terminalOut( "FLASH Contents:");
+    sprintf(outBfr, "Signature:                            %08X", (unsigned int) EEPROMData.sig);
+    terminalOut(outBfr);
+    sprintf(outBfr, "sdelay - status refresh delay (secs): %d", EEPROMData.status_delay_secs);
+    SHOW();
+    sprintf(outBfr, "pdelay - power delay (msec):          %d", EEPROMData.pwr_seq_delay_msec);
+    SHOW();
+}
+
 /**
  * @name    EEPROM_InitLocal
  * @brief   Initializes EEPROMData from storage or resets to defaults if signature mismatch.

@@ -142,27 +142,10 @@ void debug_reset(void)
     NVIC_SystemReset();
 }
 
-// --------------------------------------------
-// debug_dump_eeprom() - Dump EEPROM contents
-// --------------------------------------------
-void debug_dump_eeprom(void)
-{
-    terminalOut( "FLASH Contents:");
-    sprintf(outBfr, "Signature:                            %08X", (unsigned int) EEPROMData.sig);
-    terminalOut(outBfr);
-    sprintf(outBfr, "sdelay - status refresh delay (secs): %d", EEPROMData.status_delay_secs);
-    SHOW();
-    sprintf(outBfr, "pdelay - power delay (msec):          %d", EEPROMData.pwr_seq_delay_msec);
-    SHOW();
-
-    // TODO add more fields
-}
-
 static void debug_help(void)
 {
     terminalOut( "xdebug subcommands are:");
-    terminalOut( "\treset .... Reset board, requires reconnection to serial");
-    terminalOut( "\tflash .... Dump FLASH-simulated EEPROM parameters");
+    terminalOut( "\treset .... Reset board, requires manual reconnection to serial");
 
     // add new command help here
     // NOTE: debug stuff is not part of CLI so
@@ -193,8 +176,6 @@ int debug(int arg)
     // prototype that function.
     if ( strcmp(tokens[1], "reset") == 0 )
       debug_reset();
-    else if ( strcmp(tokens[1], "flash") == 0 )
-      debug_dump_eeprom();
     else
     {
       terminalOut( "Invalid debug command");

@@ -2,9 +2,57 @@
 Written by Richard Lewis (rick@fmspcb.com) for Fusion Manufacturing Services.
     
 Originated April 17, 2025 at [GitHub](https://github.com/bentprong/ocp_ttf_dsff)
-Initial Firmware Release: v1.1.0 TBD
+Initial Firmware Release: v1.1.1 June 13, 2025
 
-Test releases v1.0.x are not documented here. See Issues.
+## 🧾 Firmware Release Notes — Version `v1.1.1`
+
+- **Release Date:** 2025-06-13 
+- **Target Board:** `DSFF (TTF)`  Rev X02
+- **Toolchain:** `Arduino Core for SAMD`, PlatformIO / Arduino Framework
+
+---
+
+### 🔧 Summary
+
+First official release of DSFF firmware after testing phase.  Many firmware issues were
+fixed or resolved, too many to enumerate.  See closed issues for details.  Some, however,
+are commented below with issue # in parenthesis.
+
+---
+
+### ✅ New Features
+
+- Added support for detecting malformed FRU TLV headers (#33)
+- Added detection logic for Dell-encoded v. IPMI-encoded FRUs (#33)
+- Fixed terminal glitches where characters were lost or lines truncated/misplaced
+- Increase CLI response time to display large text blocks
+- Fixed issue (#32) where the `eeprom dump...` command returned zeros unless `eeprom show` done first
+- Implemented status command with slot 2 signals (#5)
+- Implemented `cards` command to display slot status
+- Moved I2C sub-command from `xdebug` to main CLI menu `i2c` command
+- Moved FLASH (EEPROM) display of settings from `xdebug flash` to `set` if no arg is provided
+- Added validation of sdelay (max 120 secs) and pdelay settings (max 2000 msec) (#7)
+- Added `slot` command to change card slots, required by 2-slot DSFF format
+- New `dsff[n]>` prompt where `n` is the currently selected card slot (1 or 2)
+- Fixed issues with `scan` command (scan chain request) not working for slot 2
+- Changed order of AUX and MAIN pins in `power up card` command sequence (#6)
+- Added `i2c` command to manually select I2C bus (done automatically when slot is changed)
+- Added `col` argument to `scan` command to format scan chain data in a single column (related to #8)
+- Reordered scan chain output to match OCP specification (#8)
+- Fixed issue with board ID (revision) being inverted bit-wise
+- Added automated test software fixture - internal use only
+
+Test releases v1.0.0-13 are not documented here.  See closed issues for details.
+
+### 🔧 Open Issues (as of June 13, 2025)
+
+| #   | Title                                         | Labels                             | Author       | Opened           |
+|-----|-----------------------------------------------|-------------------------------------|--------------|------------------|
+| #30 | Cornelius Networks NIC card WAKE_N = 0        | `HW TODO` (orange)                 | bentprong    | 2 weeks ago      |
+| #25 | Resolve DSFF dual-slot functionality          | `enhancement`, `help wanted`       | bentprong    | April 30, 2025   |
+| #11 | LEDs are too bright                           | `HW TODO`                          | bentprong    | May 17, 2023     |
+| #10 | [SFF] Can't enter AUX mode.                   | `help wanted`, `question`          | eyehoshua    | May 16, 2023     |
+
 
 > ⚠️ **Note:** The [Test Runner Documentation](test/README.md) is more actively maintained and may contain newer information than this main README. Please refer to it for up-to-date details on command behavior, validation logic, and usage examples.
 
@@ -13,6 +61,10 @@ Test releases v1.0.x are not documented here. See Issues.
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 - [OCP NIC 3.0 DSFF Thermal Test Fixture (TTF)](#ocp-nic-30-dsff-thermal-test-fixture-ttf)
+	- [🧾 Firmware Release Notes — Version `v1.1.1`](#-firmware-release-notes--version-v111)
+		- [🔧 Summary](#-summary)
+		- [✅ New Features](#-new-features)
+		- [🔧 Open Issues (as of June 13, 2025)](#-open-issues-as-of-june-13-2025)
 	- [📄 Test Runner](#-test-runner)
 	- [Overview](#overview)
 	- [Operating Instructions](#operating-instructions)
@@ -32,6 +84,7 @@ Test releases v1.0.x are not documented here. See Issues.
 	- [Microchip Studio](#microchip-studio)
 	- [Studio, unplug the Atmel-ICE, wait a few seconds, plug the Atmel-ICE back in, then restart Studio.](#studio-unplug-the-atmel-ice-wait-a-few-seconds-plug-the-atmel-ice-back-in-then-restart-studio)
 	- [Terminal Instructions](#terminal-instructions)
+		- [🖥️ Terminal Quick Reference](#️-terminal-quick-reference)
 		- [Windows](#windows)
 			- [VERY IMPORTANT NOTES About TeraTerm or Putty on Windows](#very-important-notes-about-teraterm-or-putty-on-windows)
 		- [Mac](#mac)
@@ -231,7 +284,7 @@ src/USBCore.cpp:32:2: warning: #warning Using expected USBCore.cpp with OCP modi
 src/variant.cpp:14:2: warning: #warning You should see this message if you are using the correct variants.cpp file for DSFF [-Wcpp]
    NOTE: The first 2 warnings are intentional to ensure that the proper source files (local) are being compiled.
 
-/Users/rlewis/.platformio/packages/framework-arduino-samd/cores/arduino/wiring_analog.c: In function 'analogRead':
+<home>.platformio/packages/framework-arduino-samd/cores/arduino/wiring_analog.c: In function 'analogRead':
    NOTE: The warning in wiring_analog.c is a library issue and won't be fixed.  It's harmless.
 
 ## Firmware Upload
@@ -289,6 +342,21 @@ Studio, unplug the Atmel-ICE, wait a few seconds, plug the Atmel-ICE back in, th
 
 Serial over USB does not require any of the traditional UART parameters such as baud rate. However,
 many terminal programs do require this, so use 115200 in all tools.
+
+### 🖥️ Terminal Quick Reference
+
+| Platform | Recommended Terminal | Baud Rate | Notes |
+|----------|----------------------|-----------|-------|
+| Windows  | **CoolTerm**         | 115200    | No lockups on power cycle, easier reconnects than PuTTY/TeraTerm |
+| Windows  | TeraTerm / PuTTY     | 115200    | Must close and reopen after power cycle; reset won't reconnect |
+| Mac      | `screen` (built-in)  | 115200    | Use `/dev/tty.usbmodem*`; reconnect manually after power cycle |
+| Linux    | `screen` / `minicom` | 115200    | Use `/dev/ttyUSB*`; reconnect manually after power cycle |
+
+💡 All terminals must be set to **115200 baud**, even though USB CDC ignores it.  
+💡 CoolTerm requires setting `Line Mode`, disabling flow control, and may misalign output (no VT-100).  
+⚠️ **CoolTerm does not support row/column addressing** — the `status` command will not render correctly.  
+💡 Use `help` at the `dsff[n]>` prompt for command listing.
+
 
 ### Windows
 
@@ -374,8 +442,9 @@ For Mac and Linux, if TTF is powered down, you will see the connection drop in s
 board is powered back up, use up arrow or enter the same command used to start the connection.
 
 ## Issues
-See:
-    https://github.com/bentprong/ocp_ttf_dsff/issues
+
+    See: [https://github.com/bentprong/ocp_ttf_dsff/issues](https://github.com/bentprong/ocp_ttf_dsff/issues)
+
 
 
 Maintainer Info:

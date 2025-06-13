@@ -9,7 +9,7 @@
 
 // test versions 1.0.x during bringup then 1.1.x releases
 
-#define VERSION_ID               "1.0.14"
+#define VERSION_ID               "1.1.1"
 
 #define X01_VALUE                 1
 #define BUILD_DATE                __DATE__
@@ -18,6 +18,8 @@
 #define OUTBFR_SIZE               (MAX_LINE_SZ * 3)
 #define MAX_I2C_BUS_NUM           1
 #define PCA9546_ADDR              0x70
+#define SDELAY_MAX				  120
+#define PDELAY_MAX				  2000
 
 // I/O Pins (using Arduino scheme, see variant.cpp the spacing between defines aligns with the
 // comments in that file for readability purposes. 
@@ -55,7 +57,7 @@
 #define ATX_PWR_OK            21  // PA07
 
 #define PRSNTB0_N             24  // PA18
-#define PWRBRK_OCP2           25  // PA03
+#define PWRBRK_OCP2_N         25  // PA03
 
 #define SCAN_CLK_OCP_2        26  // PA12
 #define SCAN_LD_OCP2_N        27  // PA13
